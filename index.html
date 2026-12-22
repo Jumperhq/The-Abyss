@@ -211,6 +211,7 @@ elf:{n:'Elf',hp:.85,atk:1.2,beh:'poison',rows:["........",".....ooo","....occc",
 ghost2:{n:'Ghost',hp:.7,atk:1.05,beh:'drain',spd:2,rows:["........","........",".....ooo","....occc","...occcc","...ockkc","...ockkc","...occcc","..occccc","..occccc",".occcccc",".occcwcc","occccccc","ocwccwcc","oo.oc.oc","o..o..o."]},
 troll:{n:'Troll',hp:1.7,atk:1.05,beh:'heavy',pal:{x:'#6a8a7a',z:'#4a6a5a'},rows:["........","....oooo","...oxxxx","...oxexx","...oxxxx","...ozwzz","..ooxxxx",".oxxoxxx",".oxooxxx","oxxoxxzx","oxxoxxxx","ozzonnnn","oxo.oxxx","....oxxo","...oxxo.","...ooo.."]},
 boulder:{n:'Boulder',hp:1.5,atk:1.3,beh:'basic',spd:1.4,pal:{a:'#8a8070',b:'#5a5248',c:'#b8ad98'},rows:["........","........","........",".....ooo","...oocaa","..ocacaa","..occaaa",".oaaaaaa",".oaaeaab",".oaaaaab",".oabaaab",".oaaaabb","..oabbbb","..oobbbb","....oooo","........"]},
+necro:{n:'Necromancer',hp:.85,atk:.9,beh:'basic',spd:2,pal:{x:'#4a2a6a',z:'#2a1640',w:'#e8e4d0',e:'#40ff80'},rows:["........",".....ooo","....oxxx","...oxxxx","...oxzzw","...oxwew","...oxwww","...ozwkw","..oxxzzz",".oxxxxxx",".oxzxxxx","oxxzxxxx","oxxzxxzx",".oxzxxzx",".ooooooo","........"]},
 knight:{n:'Knight',hp:1.4,atk:1.1,beh:'basic',spd:2,rows:["......oo","......oa","....oooo","...ogggg","...ogddd","...ogekk","...ogggg","..oooooo",".ogoaaaa",".ogoaaay",".ogoaaaa",".odoaaaa","..oonnnn","...oggo.","...oddo.","..oooo.."]}
 };
 const PLAYER_ROWS=["......oo",".....occ","....occc","....obbb","....osks","....osss",".....oss","....oaaa","...oaaaa","...oaacc","...oaaaa","...obbbb","....oaaa","....oaoo","....obbo","....oooo"];
@@ -247,7 +248,7 @@ const BIO=[
 ];
 const ABYSS=BIO.length-1;
 /* every regular monster type (floor 101 has them all) */
-const MOB_SHAPES=[...new Set(BIO.flatMap(B=>B.sh).concat(['banshee']))];
+const MOB_SHAPES=[...new Set(BIO.flatMap(B=>B.sh).concat(['banshee','necro']))];
 function pickBiome(f,prev){if(f>=101)return ABYSS;if(isBossF(f))return BOSS_BIO[bossIdx(f)];
   const pool=BIO.map((B,i)=>i).filter(i=>BIO[i].min<=f&&(BIO[i].max||100)>=f&&i!==prev&&i!==ABYSS);return pick(pool)}
 const biomeOf=f=>{if(R){R.bio=R.bio||{};if(R.bio[f]==null)R.bio[f]=pickBiome(f,R.bio[f-1]);return R.bio[f]}return pickBiome(f,-1)};
@@ -472,7 +473,9 @@ function epicBuff(){if(S.epicBuff)return;S.epicBuff=1;const up=it=>{if(!it||it.r
   for(const k of Object.keys(S.gear||{}))up(S.gear[k]);(S.inv||[]).forEach(up);(S.smith||[]).forEach(up);(S.bb||[]).forEach(b=>up(b&&b.it))}
 /* blacksmith prices -15%: gear already on the shelf gets it once */
 function smith15(){if(S.smith15)return;S.smith15=1;for(const it of S.smith||[])if(it&&it.price)it.price=Math.max(1,Math.round(it.price*.85))}
-function migrate(){noPolearms();bonusOld();smith15();epicBuff();legNerf();legArmor();S.slots=clamp(S.slots||SLOT_BASE,SLOT_BASE,SLOT_MAX);const fix=it=>{if(it&&OLDKIND[it.kind])it.kind=/Ring/.test(it.name)?'ring':OLDKIND[it.kind];return it};
+/* blacksmith prices -25%: gear already on the shelf gets it once */
+function smith25(){if(S.smith25)return;S.smith25=1;for(const it of S.smith||[])if(it&&it.price)it.price=Math.max(1,Math.round(it.price*.75))}
+function migrate(){noPolearms();smith25();bonusOld();smith15();epicBuff();legNerf();legArmor();S.slots=clamp(S.slots||SLOT_BASE,SLOT_BASE,SLOT_MAX);const fix=it=>{if(it&&OLDKIND[it.kind])it.kind=/Ring/.test(it.name)?'ring':OLDKIND[it.kind];return it};
   const og=S.gear||{},g=emptyGear();S.inv.forEach(fix);
   for(const k in og){const it=fix(og[k]);if(!it)continue;if(GONE_KINDS.includes(it.kind)){S.inv.push(it);continue}const sl=it.kind;if(!g[sl])g[sl]=it;else S.inv.push(it)}
   S.gear=g;
@@ -539,7 +542,7 @@ const gemChips=o=>GEMS.filter(g=>o[g.k]).reverse().map(g=>`<span style="white-sp
 /* 'sell all but epic and legendary': Epic, Legendary (and Mythic) items stay in your pack */
 const keepEpic=it=>it.rar>=3;
 const SAVEKEY='deep101-save-v1';
-const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0});
+const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,smith25:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0});
 let S=newS();
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const j=localStorage.getItem(SAVEKEY);if(j){const js=JSON.parse(j);if(!js.cps){js.cps=[];js.cpLegacy=js.deepest||1} /* saves from before floor-4 bosses keep the start points they already had */if(!js.smithDisc){js.smithDisc=1;for(const it of js.smith||[])if(it&&it.price)it.price=Math.round(it.price*.6)}if(!js.epicBuff)js.epicBuff=0;if(!js.legNerf)js.legNerf=0;if(!js.legArmor)js.legArmor=0; // legendary weapons lose 10% once // older saves: epic gear gets its +10% once in migrate
@@ -549,7 +552,7 @@ if(!js.smithHalf){js.smithHalf=1;for(const it of js.smith||[])if(it&&it.price)it
 const BUFFS=[{k:'might',n:'Elixir of Might',d:'+25% attack',c:60,col:'#ffb04a'},{k:'iron',n:'Ironskin Tonic',d:'+25% defense',c:60,col:'#6ab0ff'},{k:'vigor',n:'Vigor Draught',d:'+20% max HP',c:60,col:'#ff5a64'},
   {k:'eagle',n:'Eagle Eye',d:'+10% crit chance',c:50,col:'#ffd84a'},{k:'regen',n:'Troll Blood',d:'heal 1% max HP on every kill',c:50,col:'#7be08a'},{k:'regen2',n:'Troll King\'s Blood',d:'heal 2% max HP on every kill',c:50,col:'#3ec86a'},{k:'regen3',n:'Troll Ancestor\'s Blood',d:'heal 4% max HP on every kill',c:50,col:'#1ea84a'},{k:'swift',n:'Quicksilver',d:'+30% walking speed',c:30,col:'#5ae6ff'},
   {k:'fortune',n:'Fortune\'s Favor',d:'richer gems from enemies, +50% gems from chests',c:80,col:'#e8304a'},{k:'luck',n:'Lucky Clover',d:'double the drops from monsters and chests',c:90,col:'#30d070'},
-  {k:'vamp',n:'Vampire Draught',d:'heal 5% of the damage you deal',c:70,col:'#c8304a'},{k:'thorns',n:'Thornmail Oil',d:'attackers take 25% of their damage back',c:60,col:'#8ac050'},
+  {k:'vamp',n:'Vampire Draught',d:'heal 3% of the damage you deal',c:70,col:'#c8304a'},{k:'thorns',n:'Thornmail Oil',d:'attackers take 25% of their damage back',c:60,col:'#8ac050'},
   {k:'brew',n:'Alchemist\'s Gift',d:'potions heal 55% HP instead of 35%',c:50,col:'#ff8ad0'},{k:'fury',n:'Berserker Rage',d:'+40% attack while below half HP',c:60,col:'#ff5020'},
   {k:'stone',n:'Stoneheart',d:'take 15% less damage',c:45,col:'#a0a0b8'},{k:'focus',n:'Hunter\'s Focus',d:'critical hits deal x2.5 instead of x1.75',c:70,col:'#ffe07a'},
   {k:'antidote',n:'Snake Oil',d:'immune to poison',c:40,col:'#60e0a0'},
@@ -567,7 +570,7 @@ const buffCost=b=>{const r=buffRar(b);return Math.round(COST_X*(r>=3?60*TIER_X[r
 const hasBuff=k=>!!(S.buffs&&S.buffs[k]);
 const hasteMul=()=>(hasBuff('haste3')?1.5:hasBuff('haste2')?1.3:hasBuff('haste1')?1.2:hasBuff('haste0')?1.1:1)+gearB('as')/100; // + gear Attack Speed // attack speed brews: the best one you own counts
 /* Blacksmith: 3 Uncommon, 2 Rare, 1 Epic, 1 Legendary, rerolled every time you arrive in town. */
-const SMITH_DISC=.255; // was .3: blacksmith gear another 15% cheaper
+const SMITH_DISC=.255*.75; // blacksmith gear another 25% cheaper (was .255) // was .3: blacksmith gear another 15% cheaper
  // blacksmith prices: was .6, halved // blacksmith gear 40% cheaper
 const SMITH_RARS=[1,1,1,2,2,3,4],SMITH_MARKUP={0:3,1:3,2:4,3:4.5,4:5,5:6};
 function capeMul(f){return f<10?0:1+.1*Math.floor((f-10)/5)} // capes: none before floor 10, then +10% of the base rate every 5 floors
@@ -634,15 +637,20 @@ function genFloor(f){
   // floor bosses start in the ladder room but are free to chase you out of it
   if(F.down&&Math.random()<GOB_CHANCE)addGoblin(F);return F}
 
+/* spiders spawn 10% less often: a spider roll is re-rolled to another monster of the area 10% of the time */
+const SPIDER_CUT=.1;
+/* banshees haunt floor 50 and deeper, necromancers floor 20 and deeper (8% of spawns) */
+const rollShape=(f,sh)=>f>=50&&Math.random()<.2?'banshee':f>=20&&Math.random()<.08?'necro':pickShape(sh);
+function pickShape(sh){const s=pick(sh);if(s==='spider'&&Math.random()<SPIDER_CUT){const o=sh.filter(x=>x!=='spider');if(o.length)return pick(o)}return s}
 function packOf(F,o){const f=F.f,b=F.b;const shapes=f===MAXF?MOB_SHAPES:BIO[b].sh;
   if(o.boss){const sh=SH[o.shape],mu=f===MAXF&&o.name==='The Abyss Heart'?1.35:1;
     const e={name:o.name,shape:o.shape,beh:'boss',boss:true,max:Math.round((12+5.5*f+.02*f*f)*clamp(sh.hp,1.1,1.8)*4.2*mu),atk:Math.round((4+1.7*f)*clamp(sh.atk,1,1.3)*1.2*mu),def:Math.round((1+.8*f)*1.1)};e.hp=e.max;return[e]}
   if(o.elite){const n=f<8?1:f<30?2:2+(Math.random()<.5?1:0),hm=1.5,am=f<30?1.15:1.25,out=[];
-    for(let i=0;i<n;i++){const shape=f>=50&&Math.random()<.2?'banshee':pick(shapes),sh=SH[shape]; // banshees haunt floor 50 and deeper
+    for(let i=0;i<n;i++){const shape=rollShape(f,shapes),sh=SH[shape]; // banshees haunt floor 50 and deeper
       const e={name:'Elite '+BIO[b].adj+' '+sh.n,shape,beh:sh.beh,elite:true,max:Math.round((12+5.5*f+.02*f*f)*sh.hp*hm),atk:Math.round((4+1.7*f)*sh.atk*am),def:Math.round((1+.8*f)*1.15)};e.hp=e.max;out.push(e)}
     return out}
   const n=1+(Math.random()<f/110?1:0)+(Math.random()<f/260?1:0);const out=[];
-  for(let i=0;i<n;i++){const shape=i===0&&o.shape?o.shape:f>=50&&Math.random()<.2?'banshee':pick(shapes),sh=SH[shape]; // banshees haunt floor 50 and deeper
+  for(let i=0;i<n;i++){const shape=i===0&&o.shape?o.shape:rollShape(f,shapes),sh=SH[shape]; // banshees haunt floor 50 and deeper
     const e={name:BIO[b].adj+' '+sh.n,shape,beh:sh.beh,max:Math.round((12+5.5*f+.02*f*f)*sh.hp),atk:Math.round((4+1.7*f)*sh.atk),def:Math.round(1+.8*f)};e.hp=e.max;out.push(e)}
   return out}
 function mkMon(F,x,y,o){const pack=packOf(F,o);return{x:x+.5,y:y+.5,hx:x+.5,hy:y+.5,pack,shape:pack[0].shape,boss:!!o.boss,elite:!!o.elite,dead:false,stun:0,chase:false,wt:0,tx:x+.5,ty:y+.5,spd:(SH[pack[0].shape].spd||2.4)*(o.boss?.85:1)}}
@@ -663,7 +671,7 @@ function addGoblin(F){const up=F.up,dn=F.down;
   const dist=new Int16Array(MW*MH).fill(-1),q=[dn.y*MW+dn.x];dist[q[0]]=0;
   for(let h=0;h<q.length;h++){const c=q[h],cx=c%MW,cy=(c/MW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;if(F.g[ni]||dist[ni]>=0)continue;dist[ni]=dist[c]+1;q.push(ni)}}
   let sp=null;for(const[dx,dy]of[[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]]){const x=up.x+dx,y=up.y+dy;if(!solid(F,x,y)&&dist[y*MW+x]>0&&!(F.way&&F.way.x===x&&F.way.y===y)){sp={x,y};break}}
-  if(!sp)return;const f=F.f,max=Math.round((12+5.5*f+.02*f*f)*3.75*RT.hpMul);
+  if(!sp)return;const f=F.f,max=Math.round((12+5.5*f+.02*f*f)*3.75*RT.hpMul*MOB_HP);
   const e={name:'Loot Goblin',shape:'goblin',beh:'gob',max,hp:max,atk:0,def:Math.round(1+.8*f)};
   F.mons.push({gob:true,gdist:dist,wait:0,x:sp.x+.5,y:sp.y+.5,hx:sp.x+.5,hy:sp.y+.5,pack:[e],e,shape:'goblin',boss:false,elite:false,dead:false,stun:0,chase:false,wt:0,tx:sp.x+.5,ty:sp.y+.5,
     spd:GOB_SPD,r:.3,cd:99,wind:0,flash:0,si:0,ranged:false,face:1,phase:false})}
@@ -681,7 +689,7 @@ function gobEscape(F,m){m.dead=true;m.gone=true;burst(m.x,m.y,'#9a92b8',18,4);bu
 function hitGob(m,mu,pw){const ps=pst(),e=m.e,cr=Math.random()*100<ps.crit;
   let d=dmgCalc(ps.atk*mu,e.def)*rnd(.9,1.1);if(cr)d*=critMul();d=Math.max(1,Math.round(d));
   e.hp=Math.max(0,e.hp-d);m.flash=.14;m.hurtT=.6;m.wait=0;m.seen=1;
-  if(hasBuff('vamp')){const vh=Math.max(1,Math.round(d*.05));R.hp=Math.min(ps.maxhp,R.hp+vh)}
+  if(hasBuff('vamp')){const vh=Math.max(1,Math.round(d*.03));R.hp=Math.min(ps.maxhp,R.hp+vh)}
   ft(m.x,m.y-m.r-.3,cr?d+'!':''+d,cr?'#ffd84a':'#fff',cr||pw);burst(m.x,m.y,cr?'#ffd84a':'#ff5a5a',cr?10:5);
   if(Math.random()<.625){const gm=enemyGem(R.f,0);addGems(gm);SFX.gold();const gc=GEM[Object.keys(gm)[0]].c;burst(m.x,m.y-.2,gc,8,4)} // half the hits pop a gem
   if(e.hp<=0){m.dead=true;S.kills++;SFX.kill();burst(m.x,m.y,'#ffd84a',30,6);const big=gemsFor(Math.round((30+R.f*12.5)*rnd(.9,1.3)*1.25));addGems(big);SFX.victory(false);
@@ -693,7 +701,7 @@ function hitGob(m,mu,pw){const ps=pst(),e=m.e,cr=Math.random()*100<ps.crit;
 /* Legendary and Mythic weapons get a special power based on their class (works on ones you already own too). */
 const LEGFX={sword:{n:'Necromancy',d:'foes you slay rise as undead allies (20% of their ATK and HP, max 5)'},
   dagger:{n:'Frenzy',d:'every hit on a foe gives +1% attack speed, up to +50%. Lost if you go 2 seconds without a hit'},
-  hammer:{n:'Thunderstrike',d:'25% chance per hit to chain lightning to 3 nearby foes (50% dmg)'},
+  hammer:{n:'Thunderstrike',d:'25% chance per hit to chain lightning to 3 nearby foes (57.5% dmg)'},
   polearm:{n:'Frostbite',d:'hits chill foes, slowing them 50% for 2.5s'},
   bow:{n:'Volley',d:'every shot fires 3 arrows in a spread'},
   crossbow:{n:'Blast Bolts',d:'bolts explode on every foe they hit (40% dmg around it)'}};
@@ -709,7 +717,7 @@ function legOnHit(m,d,pw){const L=legFx();if(!L||m.dead)return;const F=R.F,e=m.e
   if(L==='polearm'){m.chill=e.boss?1.25:2.5;burst(m.x,m.y,'#9ae6ff',6,2.5)}
   if(L==='hammer'&&Math.random()<.25){R.zaps=R.zaps||[];let from=m;
     const tg=F.mons.filter(o=>!o.dead&&o!==m&&!o.gob&&Math.hypot(o.x-m.x,o.y-m.y)<3.5).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y)).slice(0,3);
-    for(const o of tg){R.zaps.push({x1:from.x,y1:from.y,x2:o.x,y2:o.y,l:.3});from=o;sideHit(o,d*.5,'#9ae6ff');burst(o.x,o.y,'#9ae6ff',6,3)}
+    for(const o of tg){R.zaps.push({x1:from.x,y1:from.y,x2:o.x,y2:o.y,l:.3});from=o;sideHit(o,d*.575,'#9ae6ff');burst(o.x,o.y,'#9ae6ff',6,3)}
     if(tg.length){noise(.25,.25,5000);tone(1200,.2,'sawtooth',.06,200)}}
   if(L==='crossbow'){R.rings.push({x:m.x,y:m.y,r:.2,max:1.6,l:.35,c:'#ff9a2e'});burst(m.x,m.y,'#ff9a2e',12,4);noise(.25,.25,900);
     for(const o of F.mons)if(o!==m&&!o.dead&&Math.hypot(o.x-m.x,o.y-m.y)<1.6)sideHit(o,d*.4,'#ff9a2e')}}
@@ -753,11 +761,12 @@ const CAPEFX={gale:{n:'Gale Burst',d:'blasts foes within 2 tiles back 5 tiles; s
   storm:{n:'Thunder Call',d:'lightning strikes the 5 nearest foes for heavy damage'},
   rush:{n:'Adrenaline Rush',d:'double attack speed for 10s'},
   phase:{n:'Wraith Walk',d:'walk through walls for 3s'}};
-const CAPE_KEYS=Object.keys(CAPEFX),CAPE_CD=60,capeCDOf=k=>CAPEFX[k].cd||CAPE_CD;let capeCD=0;
+const CAPE_KEYS=Object.keys(CAPEFX),CAPE_CD=60,capeCDOf=k=>Math.round((CAPEFX[k].cd||CAPE_CD)*.75*.8*10)/10; // -25%, then another -20% // cape cooldowns -25%
+let capeCD=0;
 const capeOf=it=>it&&it.kind==='back'?(CAPEFX[it.cfx]?it.cfx:CAPE_KEYS[Math.abs(it.id|0)%6]):null;
 function useCape(){const it=S.gear&&S.gear.back,k=capeOf(it);if(!k){SFX.deny();toast('No cape equipped. Capes have a power you use with '+kl('cape')+'.','#9a92b8');return}
   if(capeCD>0){SFX.deny();toast(CAPEFX[k].n+' recharging: '+Math.ceil(capeCD)+'s','#9a92b8');return}
-  const F=R.F,ps=pst(),live=F.mons.filter(m=>!m.dead&&!m.gob),dmg=(m,mul)=>dmgCalc(ps.atk*mul,m.e.def)*1.5*rnd(.9,1.1);capeCD=capeCDOf(k); // cape power damage +50% (Fire Orbit has its own +50%)
+  const F=R.F,ps=pst(),live=F.mons.filter(m=>!m.dead&&!m.gob),dmg=(m,mul)=>dmgCalc(ps.atk*mul,m.e.def)*1.5*1.15*rnd(.9,1.1);capeCD=capeCDOf(k); // cape power damage +50% (Fire Orbit has its own +50%)
   ft(R.px,R.py-1.1,CAPEFX[k].n.toUpperCase()+'!','#5ae6ff',true);
   if(k==='gale'){R.rings.push({x:R.px,y:R.py,r:.2,max:2.4,l:.35,c:'#e8f4ff'});noise(.5,.3,2500);tone(300,.4,'sawtooth',.06,90);burst(R.px,R.py,'#e8f4ff',24,7);
     for(const m of live){const dx=m.x-R.px,dy=m.y-R.py,d=Math.hypot(dx,dy);if(d>2+m.r)continue;const l=d||1;m.kb={vx:d?dx/l:Math.cos(R.aim),vy:d?dy/l:Math.sin(R.aim),left:m.e.boss?1.5:5};m.wind=0;m.chase=true;m.aggro=6}}
@@ -782,7 +791,7 @@ function updateCape(F,dt){capeCD=Math.max(0,capeCD-dt);if(R.phaseT>0){R.phaseT-=
     if(Math.random()<.5)burst(m.x,m.y,'#e8f4ff',1,1);if(m.kb.left<=0)m.kb=null}
   const O=R.orbit;if(O){O.t-=dt;O.a+=dt*4.5;if(O.t<=0){R.orbit=null;return}const ps=pst();
     for(let i=0;i<3;i++){const a=O.a+i*Math.PI*2/3,fx=R.px+Math.cos(a)*1.4,fy=R.py+Math.sin(a)*1.4;
-      for(const m of F.mons){if(m.dead||m.gob||(m.fireT||0)>performance.now())continue;if(Math.hypot(m.x-fx,m.y-fy)<m.r+.35){m.fireT=performance.now()+400;sideHit(m,dmgCalc(ps.atk*.6,m.e.def)*1.5*rnd(.9,1.1),'#ff9a2e') /* fire orbit damage +50% */;burst(m.x,m.y,'#ff7a2e',6,3)}}}}}
+      for(const m of F.mons){if(m.dead||m.gob||(m.fireT||0)>performance.now())continue;if(Math.hypot(m.x-fx,m.y-fy)<m.r+.35){m.fireT=performance.now()+400;sideHit(m,dmgCalc(ps.atk*.6,m.e.def)*1.5*1.15*rnd(.9,1.1),'#ff9a2e') /* fire orbit damage +50% */;burst(m.x,m.y,'#ff7a2e',6,3)}}}}}
 function drawCape(cx,cy,t){const O=R.orbit;if(!O)return;
   for(let i=0;i<3;i++){const a=O.a+i*Math.PI*2/3,x=(R.px+Math.cos(a)*1.4)*TS-cx,y=(R.py+Math.sin(a)*1.4)*TS-cy;
     ctx.fillStyle='rgba(255,120,30,.35)';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.fillStyle='#ff7a2e';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();ctx.fillStyle='#ffef9a';ctx.beginPath();ctx.arc(x-2,y-2,4,0,7);ctx.fill();
@@ -1128,11 +1137,12 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
     if(Math.hypot(R.px-m.x,R.py-m.y)<m.r+.85&&R.invul<=0){hurtPlayer(dmgCalc(m.e.atk*.35,pst().def)*rnd(.9,1.1),m);ft(R.px,R.py-1.1,'SCALDED','#f4f2fa')}}
   m.exposed=Math.max(0,(m.exposed||0)-dt);m.tlT=Math.max(0,(m.tlT||0)-dt);m.cut=Math.max(0,(m.cut||0)-dt);
   {const T=TRAITS[m.shape];if(T&&T.regen&&!m.cut&&m.e.hp<m.e.max&&m.e.hp>0){m.e.hp=Math.min(m.e.max,m.e.hp+m.e.max*T.regen*dt);m.rgT=(m.rgT||0)-dt;if(m.rgT<=0){m.rgT=.5;if(F.vis[Math.floor(m.y)*MW+Math.floor(m.x)])burst(m.x,m.y-.2,'#7be08a',2,1.2)}}}
-  m.flash=Math.max(0,m.flash-dt);m.cd-=dt;m.swipe=Math.max(0,(m.swipe||0)-dt);m.aggro=Math.max(0,(m.aggro||0)-dt);
+  m.flash=Math.max(0,m.flash-dt);m.scream=Math.max(0,(m.scream||0)-dt);m.cd-=dt;m.swipe=Math.max(0,(m.swipe||0)-dt);m.aggro=Math.max(0,(m.aggro||0)-dt);
   if(m.stun>0){m.stun-=dt;return}
   if(m.e.boss&&bossTick(F,m,dt))return;
   const pd=Math.hypot(R.px-m.x,R.py-m.y);
   if(m.shape==='boulder'&&!m.e.boss&&rollUpdate(F,m,dt,pd))return;
+  if(m.shape==='necro'&&!m.e.boss&&necroTick(F,m,dt))return;
   if(m.wind>0){m.face=R.px>=m.x?1:-1;m.wind-=dt;if(m.wind<=0)monStrike(F,m);return}
   // wolves: get within 1 tile and they crouch, then launch themselves 2 tiles at you. A miss leaves them stunned for a second.
   if(m.lungeT>0){m.lungeT-=dt;m.crouch=1;if(m.lungeT<=0){m.crouch=0;m.lunge={hit:0};leapTo(F,m,m.x+Math.cos(m.lungeA)*2,m.y+Math.sin(m.lungeA)*2,.3)}return}
@@ -1142,6 +1152,7 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
   if(chasing){const seen=F.vis[ty*MW+tx]&&lineClear(F,m.x,m.y,R.px,R.py);
     if(m.cd<=0&&!R.dying){
       if(m.ranged&&seen&&pd<7&&pd>1.3){startWind(m,'shot');return}
+      if(m.shape==='banshee'&&pd<BAN_R*.85&&(seen||m.phase)){startWind(m,'attack');return} // banshee: screams from further out
       if(pd<m.r+.23+RT.mReach&&(seen||m.phase)){const s=SEQ[m.e.beh]||SEQ.basic;startWind(m,s[m.si++%s.length]);return}}
     if(m.ranged&&seen&&pd<4.5&&pd>1.3){m.face=R.px>=m.x?1:-1;return}
     if(pd<m.r+.23+RT.mReach*.8){m.face=R.px>=m.x?1:-1;return}
@@ -1153,6 +1164,16 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
 /* Boulders: once they see you they rumble for a moment, then roll in a straight line at where you stood until they hit you or a wall.
    Hitting you deals heavy damage; either way the boulder sits dazed for 1.5 s, then rolls again. A Power Strike stops a roll. */
 const ROLL_SPD=7.5,ROLL_WIND=.55,ROLL_STUN=1.5;
+/* Necromancer: every 6 s while he is after you he stops for a moment and raises 2 skeletons (up to 4 at a time).
+   Raised skeletons drop nothing and crumble when he dies. */
+const NEC_CD=6,NEC_MAX=4,NEC_CAST=.7;
+function necroTick(F,m,dt){m.raiseT=(m.raiseT==null?2.5:m.raiseT)-dt;
+  if(m.cast>0){m.cast-=dt;m.face=R.px>=m.x?1:-1;if(Math.random()<dt*20)burst(m.x+rnd(-.5,.5),m.y+.3,'#40ff80',1,1.5);
+    if(m.cast<=0){m.raised=(m.raised||[]).filter(x=>!x.dead);const n=Math.min(2,NEC_MAX-m.raised.length),b0=F.mons.length;
+      if(n>0){summon(F,m,'skel',n,{name:'Raised Skeleton',hp:.5,atk:.75,c:'#40ff80'});m.raised.push(...F.mons.slice(b0));tone(90,.5,'sawtooth',.06,140)}}return true}
+  if(m.chase&&!R.dying&&!(m.wind>0)&&m.raiseT<=0&&F.vis[Math.floor(m.y)*MW+Math.floor(m.x)]){m.raiseT=NEC_CD;m.raised=(m.raised||[]).filter(x=>!x.dead);
+    if(m.raised.length<NEC_MAX){m.cast=NEC_CAST;ft(m.x,m.y-m.r-.5,'RISE!','#40ff80',true);tone(140,.5,'sawtooth',.05,90);burst(m.x,m.y,'#40ff80',14,3);return true}}
+  return false}
 function rollStop(m,why){m.roll=null;m.rollWind=0;m.spin=0;exposeMon(m,ROLL_STUN,ROLL_STUN);m.cd=Math.max(m.cd,ROLL_STUN);
   if(why==='wall'){burst(m.x,m.y,'#a89c88',14,4);R.shake=Math.max(R.shake||0,.12);noise(.2,.2,500)}
   if(why==='pw'){ft(m.x,m.y-m.r-.6,'STOPPED!','#ffd84a',true)}}
@@ -1188,7 +1209,8 @@ function interact(){if(state!=='explore'||panelOpen)return;const F=R.F;const nea
 const RT={hpMul:2.2,spdMul:1.05,atkMul:1.2,meleeCD:.42,rangedCD:.5,reach:1.6,powerCD:4,arrowSpd:14,arrowRange:11,mReach:.55,boltSpd:7.5};
 const SEQ={basic:['attack'],poison:['attack','poison'],drain:['attack','drain'],heavy:['attack','attack','smash'],boss:['attack','multi','smash','poison','attack']};
 const WIND={attack:.42,poison:.42,drain:.48,smash:.85,multi:.36,shot:.6};
-const RANGED_SHAPES={eye:1,elf:1,weaver:1};
+const RANGED_SHAPES={eye:1,elf:1,weaver:1,necro:1};
+const BAN_R=(.32+.23+RT.mReach+.25)*1.5,BAN_ARC=Math.PI/2; // banshee scream cone: 1.5x her old melee reach, 90 degrees wide
 const mouse={sx:W/2,sy:H/2,down:false,power:false};
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
 const wpnRanged=()=>!!curW().ranged;
@@ -1203,7 +1225,7 @@ ghost:{n:'Shadowform',d:'Normal hits only graze it. Power Strikes tear it apart.
 ghost2:{n:'Ectoplasm',d:'Blades slice it apart. Blunt weapons pass through.',dt:{blade:1.5,blunt:.6}},
 eye:{n:'Glass Eye',d:'Arrows hit hard. A critical hit blinds it for a moment.',dt:{pierce:1.6},critStun:1.5},
 demon:{n:'Glass Cannon',d:'Hits hard, but takes extra damage from everything.',all:1.4},
-banshee:{n:'Wail of Darkness',d:'Her melee hit plunges the whole screen into darkness for 1 second. Keep out of her reach.'},
+banshee:{n:'Wail of Darkness',d:'She screams in a cone in front of her. If it hits, everything but the space right around you goes dark for 1.2 seconds. Step out of the cone.'},
 weaver:{n:'Web Spinner',d:'Spits webs from range. A web that hits you snares you in place for 1 second. Fragile up close: blades cut it apart.',dt:{blade:1.3}},
   golem:{n:'Overheats',d:'After its ground smash it vents scalding steam for a second. Back off, then hit it while it is still open.',smashStun:1.6,exp:1.8,steam:1},
 dragon:{n:'Scaled Hide',d:'Blades glance off. Its belly is exposed while it winds up a smash.',dt:{blade:.7},windExp:1.8},
@@ -1213,6 +1235,7 @@ ogre:{n:'Thick-Headed',d:'A Power Strike dazes it and leaves it open.',pwStun:1.
 elf:{n:'Frail',d:'Takes heavy damage up close from melee weapons.',dt:{blade:1.6,blunt:1.6}},
 troll:{n:'Regenerates',d:'Heals over time. Blade wounds stop the healing.',dt:{blade:1.2},regen:.023},
 boulder:{n:'Rolling Stone',d:'Rolls straight at you until it hits you or a wall, then sits dazed for a moment. A Power Strike stops the roll dead.',dt:{blade:.75,blunt:1.3}},
+necro:{n:'Raise Dead',d:'Keeps his distance and raises skeletons from the ground every few seconds. Kill him and his skeletons crumble to dust.'},
 knight:{n:'Plate Armor',d:'Blades glance off plate. Arrows and hammers punch through.',dt:{blade:.6,pierce:1.6,blunt:1.25}}
 };
 const wpnType=()=>curW().ty;
@@ -1241,13 +1264,15 @@ function drawIntro(now){const Q=R.intros;if(!Q||!Q.length)return;const c=Q[0];co
   if(Q.length>1){ctx.font='16px VT323,monospace';ctx.fillStyle='#9a92b8';ctx.textAlign='right';ctx.fillText('+'+(Q.length-1)+' more',w-12,24)}
   ctx.restore()}
 /* turn each pack into separate monsters standing next to each other */
+/* monsters on floors 1-10 have 10% less HP (bosses excluded) */
+const EARLY_F=10,EARLY_HP=.9,MOB_HP=1.15; // MOB_HP: every monster, bosses and the loot goblin included, +15% HP
 function splitPacks(F){const out=[];
   for(const m of F.mons){m.pack.forEach((e,i)=>{let o=m;
       if(i>0){o={...m,pack:[e],shape:e.shape,spd:(SH[e.shape].spd||2.4)};
         for(let k=0;k<12;k++){const a=rnd(0,Math.PI*2),d=rnd(.6,1.3),nx=m.x+Math.cos(a)*d,ny=m.y+Math.sin(a)*d;if(boxFree(F,nx,ny,.25)){o.x=nx;o.y=ny;break}}
         if(m.guard)m.guard.guards.push(o)}
       else m.pack=[e];
-      o.spd*=RT.spdMul;e.max=Math.round(e.max*RT.hpMul);e.hp=e.max;e.atk=Math.round(e.atk*RT.atkMul);
+      o.spd*=RT.spdMul;e.max=Math.round(e.max*RT.hpMul*(F.f<=EARLY_F&&!e.boss?EARLY_HP:1)*MOB_HP);e.hp=e.max;e.atk=Math.round(e.atk*RT.atkMul);
       Object.assign(o,{e,r:e.boss?(F.f===MAXF&&e.name==='The Abyss Heart'?.75:.55):.32,cd:rnd(.3,.9),wind:0,flash:0,si:ri(0,3),ranged:!!RANGED_SHAPES[e.shape]&&!e.boss,face:1,phase:e.shape==='ghost'||e.shape==='ghost2'});out.push(o)})}
   F.mons=out}
 function lineClear(F,x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/.2);for(let i=1;i<n;i++){const k=i/n;if(solid(F,Math.floor(x0+(x1-x0)*k),Math.floor(y0+(y1-y0)*k)))return false}return true}
@@ -1278,7 +1303,7 @@ function hitMon(m,mu,nx,ny,pw,ty){if(m.gob)return hitGob(m,mu,pw);const ps=pst()
     if(T.critStun&&cr&&e.hp>d)exposeMon(m,T.critStun,.01);
     if(T.pwStun&&pw&&e.hp>d)exposeMon(m,T.pwStun)}
   e.hp=Math.max(0,e.hp-d);m.flash=.14;m.chase=true;m.aggro=6;
-  if(hasBuff('vamp')){const vh=Math.max(1,Math.round(d*.05));R.hp=Math.min(ps.maxhp,R.hp+vh)}
+  if(hasBuff('vamp')){const vh=Math.max(1,Math.round(d*.03));R.hp=Math.min(ps.maxhp,R.hp+vh)}
   if((m.roll||m.rollWind>0)&&pw&&e.hp>0)rollStop(m,'pw'); // a Power Strike stops a rolling boulder
   const kb=m.roll?0:m.e.boss?.05:pw?.55:.15;tryMove(R.F,m,nx*kb,ny*kb,.2);
   if(!m.e.boss&&!m.roll&&(pw||!m.wind))m.stun=Math.max(m.stun,pw?.35:.12);if(pw&&!m.e.boss)m.wind=0;
@@ -1301,7 +1326,7 @@ function leapStep(m,dt){const l=m.leap;l.t+=dt;const k=Math.min(1,l.t/l.dur),e=k
   if(k>=1){m.x=l.x1;m.y=l.y1;m.leap=null;burst(m.x,m.y,'#c8c0b0',14,4);R.shake=Math.max(R.shake||0,.12);noise(.12,.2,600)}}
 function summon(F,m,shape,n,o={}){for(let i=0;i<n;i++){let x=m.x,y=m.y;
     for(let k=0;k<14;k++){const a=rnd(0,Math.PI*2),d=rnd(.9,1.7),nx=m.x+Math.cos(a)*d,ny=m.y+Math.sin(a)*d;if(boxFree(F,nx,ny,.25)){x=nx;y=ny;break}}
-    const f=F.f,sh=SH[shape];const e={name:o.name||(BIO[F.b].adj+' '+sh.n),shape,beh:sh.beh,max:Math.round((12+5.5*f+.02*f*f)*sh.hp*RT.hpMul*(o.hp||1)),atk:Math.round((4+1.7*f)*sh.atk*RT.atkMul*(o.atk||1)),def:Math.round(1+.8*f)};e.hp=e.max;
+    const f=F.f,sh=SH[shape];const e={name:o.name||(BIO[F.b].adj+' '+sh.n),shape,beh:sh.beh,max:Math.round((12+5.5*f+.02*f*f)*sh.hp*RT.hpMul*(o.hp||1)*(f<=EARLY_F?EARLY_HP:1)*MOB_HP),atk:Math.round((4+1.7*f)*sh.atk*RT.atkMul*(o.atk||1)),def:Math.round(1+.8*f)};e.hp=e.max;
     F.mons.push({x,y,hx:x,hy:y,pack:[e],e,shape,boss:false,elite:false,dead:false,stun:.35,chase:true,aggro:8,wt:0,tx:x,ty:y,spd:(sh.spd||2.4)*RT.spdMul,r:.32,cd:rnd(.6,1.1),wind:0,flash:.2,si:0,
       ranged:!!RANGED_SHAPES[shape],face:1,phase:shape==='ghost'||shape==='ghost2',summon:true});burst(x,y,o.c||'#c8c0e0',12,3)}}
 const BOSS_AB={
@@ -1353,6 +1378,7 @@ function drawBoulder(x,y,k){const h=(1-k*k)*300,s=18+k*6;ctx.fillStyle=`rgba(0,0
   const by=y-h-s*.6,P=(a,b,w,q,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x+a*s/8),Math.round(by+b*s/8),Math.ceil(w*s/8),Math.ceil(q*s/8))};
   P(-6,-5,12,10,'#2a2018');P(-7,-3,14,6,'#2a2018');P(-5,-4,10,8,'#7a6a58');P(-6,-2,12,4,'#7a6a58');P(-4,-4,6,3,'#a8957c');P(-5,-2,3,2,'#a8957c');P(1,1,4,2,'#5a4c3e');P(-2,2,3,1,'#5a4c3e');P(2,-3,2,1,'#c8b89c')}
 function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX.kill();burst(m.x,m.y,BIO[R.F.b].a,24,6);
+  if(m.shape==='necro'&&m.raised)for(const s of m.raised)if(!s.dead){burst(s.x,s.y,'#e8e4d0',14,3);killMon(s)} // his skeletons crumble with him
   if(m.shape==='demon'){(R.fires=R.fires||[]).push({x:m.x,y:m.y,t:IMP_FIRE_T,atk:e.atk,tick:0});noise(.3,.12,700)} // imps leave a patch of fire where they die
   if(m.summon)return; // summoned minions drop nothing
   if(e.boss||Math.random()<.625){const gm=enemyGem(f,e.boss?2:e.elite?1:0);addGems(gm);if(e.boss&&Math.random()<.25)addGems(enemyGem(f,2));if(hasBuff('luck'))addGems(enemyGem(f,e.boss?2:e.elite?1:0))} // gems +25%: 62.5% chance (was 50%), bosses 25% chance of a second // 50% gem chance (bosses always drop one)
@@ -1395,8 +1421,13 @@ function monStrike(F,m){const e=m.e,ps=pst(),it=m.intent,pd=Math.hypot(R.px-m.x,
     SFX.shoot(false);m.cd=rnd(1.4,2);return}
   if(it==='smash'){R.rings.push({x:m.x,y:m.y,r:.2,max:m.r+1.4,l:.35,c:'#ff7a3a'});SFX.hurt(true);R.shake=Math.max(R.shake||0,.3);
     if(pd<m.r+1.4)hurtPlayer(dmg(2.2),m);m.cd=rnd(1.2,1.6);{const T=TRAITS[m.shape];if(T&&T.smashStun){exposeMon(m,T.smashStun);if(T.steam)m.steam=T.steam;noise(.9,.07,3000);burst(m.x,m.y-.3,'#e8e4f4',14,2.5);ft(m.x,m.y-m.r-.5,'VENTING','#ffd84a')}}return}
+  if(m.shape==='banshee'){ // her attack is a scream in a cone in front of her, reaching 50% further than a normal melee hit
+    const a=m.aimA,hit=pd<=BAN_R+.15&&Math.abs(angDiff(Math.atan2(R.py-m.y,R.px-m.x),a))<=BAN_ARC/2+.12;m.scream=.35;m.swipe=0;
+    noise(.5,.18,5200);tone(1400,.6,'sawtooth',.05,500);ft(m.x,m.y-m.r-.5,'WAIL','#c8c0e0');
+    if(hit){const hp0=R.hp;hurtPlayer(dmg(1),m);if(R.hp<hp0)R.darkT=1.2}
+    m.cd=rnd(1,1.5);return}
   if(pd<m.r+.23+RT.mReach+.25){const hp0=R.hp;hurtPlayer(dmg(it==='multi'?1.4:it==='drain'?.8:it==='poison'?.6:1),m);
-    if(R.hp<hp0){if(m.shape==='banshee'){R.darkT=1;noise(.5,.18,5200);tone(1400,.6,'sawtooth',.05,500);ft(m.x,m.y-m.r-.5,'WAIL','#c8c0e0')}
+    if(R.hp<hp0){if(m.shape==='banshee'){R.darkT=1.2;noise(.5,.18,5200);tone(1400,.6,'sawtooth',.05,500);ft(m.x,m.y-m.r-.5,'WAIL','#c8c0e0')}
       if(it==='drain'){SFX.drain();e.hp=Math.min(e.max,e.hp+Math.round((hp0-R.hp)*.8))}
       if(it==='poison'&&!hasBuff('antidote')){R.poison={t:3,d:Math.max(1,Math.round(e.atk*.18)),tick:1};SFX.poison();toast('You are poisoned!','#b46aff')}}}
   else{SFX.swing();const T=TRAITS[m.shape];if(T&&T.missStun){m.cd=(m.e.boss?rnd(.7,1.1):rnd(1,1.5));exposeMon(m,T.missStun,T.missStun+.5);ft(m.x,m.y-m.r-.5,'STUMBLES','#ffd84a');return}}
@@ -1793,7 +1824,7 @@ function charUI(refresh){sortInv();if(!refresh)SFX.page();const ps=pst(),ef=effe
   const sel=S.gear[CSEL],sk=slotKind(CSEL),sn=SLOTS.find(x=>x[0]===CSEL)[1];
   const detail=sel?`<div class="cs-det" style="--rc:${RAR[sel.rar].c}"><img src="${icon(sel)}"><div><b style="color:${RAR[sel.rar].c}">${sel.name}</b><br><span class="dim">${RAR[sel.rar].n} · Lv ${sel.f} · ${sn}</span><br>${stat(sel)}</div><button class="btn" data-a="unequip" data-k="${CSEL}" ${S.inv.length>=S.slots?'disabled title="Backpack full"':''}>REMOVE</button></div>`
     :`<div class="cs-det"><div class="dim">${sn} slot is empty. ${S.inv.some(it=>it.kind===sk)?'Pick a glowing item below to equip it.':'Find '+sn.toLowerCase()+' gear in chests or from monsters.'}</div></div>`;
-  const bag=S.inv.map((it,i)=>it.kind==='treasure'?'':`<div class="cs-bag ${it.kind===sk?'match':''} ${rgc(it.rar)}" data-a="cequip" data-i="${i}" title="Equip: ${it.name} (Lv ${it.f} ${slotName(it.kind)}) - ${stat(it)}" style="--rc:${RAR[it.rar].c}"><img src="${icon(it)}"><b class="ilv">${it.f}</b></div>`).join('');
+  const bag=S.inv.map((it,i)=>it.kind==='treasure'?'':`<div class="cs-bag ${it.kind===sk?'match':''} ${rgc(it.rar)}" data-a="cequip" data-i="${i}" title="Equip: ${it.name} (Lv ${it.f} ${slotName(it.kind)}) - ${stat(it).replace(/<[^>]+>/g,'')}" style="--rc:${RAR[it.rar].c}"><img src="${icon(it)}"><b class="ilv">${it.f}</b></div>`).join('');
   const statRow=(lab,val,col,pct)=>`<div class="cs-st"><span>${lab}</span><b style="color:${col}">${val}</b><i style="width:${clamp(pct,4,100)}%;background:${col}"></i></div>`;
   const badge=(a,cls)=>a.map(([n,d])=>`<span class="cs-badge ${cls}" title="${d}">${n}</span>`).join('')||'<span class="dim">None</span>';
   const hpNow=R?Math.ceil(R.hp):ps.maxhp;
@@ -2025,6 +2056,11 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
   for(const m of F.mons){if(m.dead)continue;const sz=m.boss?(R.f===MAXF&&m.e.name==='The Abyss Heart'?72:56):32;const wk=m.wind>0?1-m.wind/m.windMax:0;
     const bob=m.wind>0?0:Math.sin(t*5+m.x*3)*2,jit=m.wind>0?rnd(-1,1)*wk*2:0;const mx=m.x*TS-cx,my=m.y*TS-cy,sx=mx-sz/2+jit,sy=my-sz/2+bob-(m.boss?6:0);
     if(m.wind>0&&m.intent==='smash'){const rr=(m.r+1.4)*TS;ctx.fillStyle=`rgba(255,60,40,${.1+.18*wk})`;ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.fill();ctx.strokeStyle=`rgba(255,110,60,${.5+.5*wk})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,rr*wk,0,7);ctx.stroke();ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.stroke()}
+    if(m.cast>0){const k=clamp(1-m.cast/NEC_CAST,0,1);ctx.strokeStyle=`rgba(64,255,128,${.3+.5*k})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(mx,my+12,10+k*14,4+k*5,0,0,7);ctx.stroke()}
+    if(m.shape==='banshee'&&(m.wind>0||m.scream>0)){const rr=BAN_R*TS,a=m.aimA,a0=a-BAN_ARC/2,a1=a+BAN_ARC/2;ctx.save();
+      if(m.wind>0){const wk=1-m.wind/m.windMax;ctx.fillStyle=`rgba(200,192,224,${.08+.2*wk})`;ctx.strokeStyle=`rgba(220,210,255,${.4+.5*wk})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx,my);ctx.arc(mx,my,rr,a0,a1);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(mx,my,rr*wk,a0,a1);ctx.stroke()}
+      else{const k=1-m.scream/.35;ctx.lineWidth=3;for(let i=0;i<3;i++){const r=rr*Math.min(1,k+i*.18);ctx.strokeStyle=`rgba(230,224,255,${(1-k)*.8})`;ctx.beginPath();ctx.arc(mx,my,r,a0,a1);ctx.stroke()}}
+      ctx.restore()}
     if(m.rollWind>0){ctx.strokeStyle=`rgba(255,180,90,${.3+.5*(1-m.rollWind/ROLL_WIND)})`;ctx.setLineDash([8,6]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(R.px*TS-cx,R.py*TS-cy);ctx.stroke();ctx.setLineDash([])}
     if(m.wind>0&&m.intent==='shot'){ctx.strokeStyle=`rgba(255,80,80,${.2+.5*wk})`;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(R.px*TS-cx,R.py*TS-cy);ctx.stroke();ctx.setLineDash([])}
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(mx,my+sz/2-4,sz/3,5,0,0,7);ctx.fill();
@@ -2055,9 +2091,14 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     const ph=Math.floor(t*rate);if(!RM&&ph!==R.beatPh){R.beatPh=ph;tone(62,.12,'sine',.1,45);tone(58,.1,'sine',.08,42,.16)}}}
   if(R.snareT>0){const px=R.px*TS-cx,py=R.py*TS-cy,k=Math.min(1,R.snareT*3);ctx.save();ctx.globalAlpha=k;ctx.strokeStyle='rgba(244,242,250,.85)';ctx.lineWidth=1.5;
     for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;ctx.beginPath();ctx.moveTo(px,py-4);ctx.lineTo(px+Math.cos(a)*20,py-4+Math.sin(a)*22);ctx.stroke()}for(const r of[8,15]){ctx.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI/4+.2;ctx.lineTo(px+Math.cos(a)*r,py-4+Math.sin(a)*r*1.1)}ctx.stroke()}ctx.restore()}
-  hud(F,cx,cy,t);drawIntro(t);if(R.darkT>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,R.darkT/.2)*.97})`;ctx.fillRect(0,0,W,H)} // banshee wail: the whole screen goes dark for 1s
+  hud(F,cx,cy,t);drawIntro(t);if(R.darkT>0)drawDark(cx,cy) // banshee wail: 1.2s of darkness with a little light around you
   if(R.fade>0){ctx.fillStyle=`rgba(0,0,0,${R.fade*2})`;ctx.fillRect(0,0,W,H)}}
 function bar(x,y,w,h,p,c){ctx.fillStyle='#14101c';ctx.fillRect(x-2,y-2,w+4,h+4);ctx.fillStyle='#3a2f4c';ctx.fillRect(x,y,w,h);ctx.fillStyle=c;ctx.fillRect(x,y,Math.max(0,w*p),h)}
+/* banshee wail darkness: the tile around you is at 50% brightness, the next ring at 10%, everything else pitch black */
+function drawDark(cx,cy){const k=Math.min(1,R.darkT/.2),x=R.px*TS-cx,y=R.py*TS-cy,r1=1.5*TS,r2=2.5*TS;ctx.save();
+  ctx.fillStyle=`rgba(0,0,0,${k})`;ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(x,y,r2,0,7);ctx.fill('evenodd');
+  ctx.fillStyle=`rgba(0,0,0,${.9*k})`;ctx.beginPath();ctx.arc(x,y,r2,0,7);ctx.arc(x,y,r1,0,7);ctx.fill('evenodd');
+  ctx.fillStyle=`rgba(0,0,0,${.5*k})`;ctx.beginPath();ctx.arc(x,y,r1,0,7);ctx.fill();ctx.restore()}
 function hud(F,cx,cy,t){const ps=pst();ctx.fillStyle='rgba(14,10,24,.82)';ctx.fillRect(8,8,290,82);ctx.strokeStyle='#6b5aa8';ctx.lineWidth=2;ctx.strokeRect(9,9,288,80); // compact HUD; gems only show in the bag
   ctx.font='18px VT323,monospace';ctx.fillStyle='#ffd84a';ctx.fillText(`FLOOR ${R.f}/101  ${BIO[F.b].n}`,16,25);
   // health bar on its own, top centre of the screen
@@ -2126,6 +2167,7 @@ const doorSfx=()=>{noise(.14,.08,900);tone(190,.2,'triangle',.06,120)};
 const bellSfx=()=>{tone(1568,.5,'sine',.05);tone(2093,.6,'sine',.04,null,.1)};
 function updateTown(dt){let dx=0,dy=0;
   if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;
+  if(TP.sit){if(dx||dy)standUp();else{TP.moving=false;TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);return}} // sitting on the bench: any move key stands you up
   TP.moving=!!(dx||dy);TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);
   if(TP.moving){const l=Math.hypot(dx,dy),sp=4.6*(1+gearB('ms')/100)*dt/l;if(dx&&tFree(TP.x+dx*sp,TP.y))TP.x+=dx*sp;if(dy&&tFree(TP.x,TP.y+dy*sp))TP.y+=dy*sp;TP.walk+=dt*10;TP.stepT-=dt;if(TP.stepT<=0){TP.stepT=.3;TP.alt=!TP.alt;SFX.step(TP.alt)}}
   if(TP.block){const b=TP.block==='deep'?DEEPDOOR:BLD.find(x=>x.k===TP.block);if(!b||Math.hypot(TP.x-b.dx,TP.y-b.dy)>.95)TP.block=null}
@@ -2268,7 +2310,15 @@ function drawBench(){const w=BENCH.w*32,x=BENCH.x*32-w/2,y=BENCH.y*32,P=(c,a,b,w
 function drawLamp([lx,ly],t){const x=lx*32,y=ly*32;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x+2,y+3,7,3,0,0,7);ctx.fill();
   ctx.fillStyle='#14101c';ctx.fillRect(x-3,y-36,6,40);ctx.fillRect(x-6,y,12,4);ctx.fillStyle='#3a3448';ctx.fillRect(x-1,y-34,2,37);
   ctx.fillStyle='#14101c';ctx.fillRect(x-8,y-50,16,16);ctx.fillRect(x-9,y-53,18,4);const f=.85+.15*Math.sin(t*9+lx*3);ctx.fillStyle=`rgb(255,${200*f|0},${110*f|0})`;ctx.fillRect(x-6,y-48,12,12);ctx.fillStyle='#14101c';ctx.fillRect(x-1,y-48,2,12)}
-function drawTownHero(){const px=TP.x*32,py=TP.y*32;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px,py+13,10,4,0,0,7);ctx.fill();sprHero(px-16,py-20+(TP.moving?Math.sin(TP.walk)*-2:0),32,TP.face<0);const R0=R;R=TR;drawPlayerWeapon(px,py,performance.now()/1000);R=R0}
+/* the bench below the fountain: press E to sit down, E or any move key to stand up */
+function nearBench(){return!TP.sit&&Math.abs(TP.x-BENCH.x)<BENCH.w/2+.5&&TP.y>BENCH.y-.2&&TP.y<BENCH.y+1.2}
+function sitBench(){TP.sit={x:TP.x,y:TP.y};TP.x=clamp(TP.x,BENCH.x-BENCH.w/2+.35,BENCH.x+BENCH.w/2-.35);TP.y=BENCH.y+.2;TP.moving=false;TR.swing=null;noise(.08,.1,600)}
+function standUp(){TP.sit=null;TP.y=BENCH.y+.6;if(!tFree(TP.x,TP.y))TP.y=BENCH.y+.9}
+function drawSitHero(){const px=TP.x*32,seat=BENCH.y*32-10;
+  ctx.save();ctx.beginPath();ctx.rect(px-20,seat-40,40,40);ctx.clip();sprHero(px-16,seat-22,32,TP.face<0);ctx.restore();
+  ctx.fillStyle='#14101c';ctx.fillRect(px-7,seat-1,6,11);ctx.fillRect(px+1,seat-1,6,11);ctx.fillStyle='#27408f';ctx.fillRect(px-6,seat,4,8);ctx.fillRect(px+2,seat,4,8);
+  ctx.fillStyle='#3a2418';ctx.fillRect(px-7,seat+8,6,3);ctx.fillRect(px+1,seat+8,6,3)}
+function drawTownHero(){if(TP.sit){drawSitHero();return}const px=TP.x*32,py=TP.y*32;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px,py+13,10,4,0,0,7);ctx.fill();sprHero(px-16,py-20+(TP.moving?Math.sin(TP.walk)*-2:0),32,TP.face<0);const R0=R;R=TR;drawPlayerWeapon(px,py,performance.now()/1000);R=R0}
 function glow(x,y,r,col,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col.replace('A',a.toFixed(3)));g.addColorStop(1,col.replace('A','0'));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
 
 /* a kid skipping rope on the east side of town. 1 jump in 100 ends in a face plant. */
@@ -2304,9 +2354,9 @@ function drawKid(t){const K=KID,dt=K.lt?Math.min(.1,t-K.lt):0;K.lt=t;
   if(K.fall>0&&fe>.25&&fe<1.9){speech(bx+14,by-22,K.ow);for(let i=0;i<3;i++){const a=t*5+i*2.1;ctx.fillStyle='#ffd84a';ctx.fillRect(bx+22+Math.cos(a)*10-2,by-6+Math.sin(a)*3-2,4,4)}}}
 /* a playground roundabout west of the fountain with a little girl riding it. Press E next to it to give it a spin.
    Spinning it again while it still turns makes it about 10% faster each time (22 pushes from a standstill reach 800%), up to 800% of its normal speed. Above 700% for more than 2.5 seconds the girl flies off into the fountain, climbs out and walks back. It slowly coasts to a stop. */
-const GORO={x:5,y:10.4,rx:1.25,ry:.7,a:0,w:0,lt:0,say:0,line:''},GO_W0=2.2,GO_MAX=8,GO_STEP=Math.pow(8,1/21),GO_DRAG=.55;
+const GORO={x:5,y:10.4,rx:1.25,ry:.7,a:0,w:2.2*.2,lt:0,say:0,line:''},GO_W0=2.2,GO_IDLE=.2,GO_MAX=8,GO_STEP=Math.pow(8,1/21),GO_DRAG=.55;
 function nearGoRound(){return Math.hypot((TP.x-GORO.x)/(GORO.rx+1.1),(TP.y-GORO.y)/(GORO.ry+1.1))<1}
-function spinGoRound(){const G=GORO,was=G.w>.05;G.w=was?Math.min(GO_W0*GO_MAX,Math.max(G.w,GO_W0)*GO_STEP):GO_W0;const k=G.w/GO_W0;
+function spinGoRound(){const G=GORO,was=G.w>GO_W0*GO_IDLE+.01;G.w=was?Math.min(GO_W0*GO_MAX,Math.max(G.w,GO_W0)*GO_STEP):GO_W0;const k=G.w/GO_W0;
   noise(.25,.08,700);tone(220+k*90,.25,'triangle',.05,330+k*140);
   if(G.fly)return; // she is not on it right now
   G.line=k>=7?'I\'m gonna fly!!':k>=6?'TOO FAST!!':k>=4?'HEEELP!':k>=2.2?'Woaaah!':k>=1.5?'Faster!':'Wheee!';G.say=1.6;
@@ -2333,7 +2383,7 @@ function girlSpr(){if(girlSpr.c)return girlSpr.c;const c=document.createElement(
   P(O,5,7,6,6);P('#9a5ad8',6,8,4,4);P('#b88aff',6,8,4,1);P('#f0c8a0',4,8,2,2);P('#f0c8a0',10,8,2,2); // dress and arms out to the bars
   P(O,6,13,4,3);P('#f0c8a0',6,13,1,2);P('#f0c8a0',9,13,1,2);P('#e8403a',6,15,2,1);P('#e8403a',8,15,2,1);return girlSpr.c=c}
 function drawGoRound(t){const G=GORO,dt=G.lt?Math.min(.1,t-G.lt):0;G.lt=t;
-  if(G.w>0){G.w=Math.max(0,G.w-GO_DRAG*dt*(1+G.w/GO_W0*.3));G.a+=G.w*dt}
+  {G.w=Math.max(GO_W0*GO_IDLE,G.w-GO_DRAG*dt*(1+G.w/GO_W0*.3));G.a+=G.w*dt} // never slower than the 20% idle spin
   G.hiT=!G.fly&&G.w>GO_W0*7?(G.hiT||0)+dt:0;if(G.hiT>2.5&&G.gx!=null)goLaunch();G.say=Math.max(0,G.say-dt);
   const cx=G.x*32,cy=G.y*32,rx=G.rx*32,ry=G.ry*32,E=(x,y,a,b,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fill()};
   E(cx+3,cy+9,rx+4,ry+3,'rgba(0,0,0,.35)');E(cx,cy+6,rx+2,ry+2,'#14101c');E(cx,cy+5,rx,ry,'#5a5868');E(cx,cy,rx+2,ry+2,'#14101c');
@@ -2359,12 +2409,12 @@ function drawPrincess(t){const P=PRIN,dt=P.lt?Math.min(.1,t-P.lt):0;P.lt=t;P.say
   for(let i=0;i<2;i++){const k=(t*.45+i/2)%1,hx=x+Math.sin(t*2+i*2)*10,hy=y-26-k*26;ctx.globalAlpha=(1-k)*.8;ctx.fillStyle='#ff5a8a';ctx.fillRect(hx-3,hy,3,3);ctx.fillRect(hx+1,hy,3,3);ctx.fillRect(hx-3,hy+2,7,3);ctx.fillRect(hx-1,hy+5,3,2);ctx.globalAlpha=1}
   if(P.say>0)speech(x+14,y-26,P.line,'#ffb8d0')}
 /* what E does in town: the closest of the doors, the kid, Ernesto, the roundabout and the princess */
-function townPick(dr){const d=townDoor(dr),c=[];if(d)c.push({k:'door',d:Math.hypot(TP.x-d.dx,TP.y-d.dy),door:d});
+function townPick(dr){if(TP.sit)return{k:'stand',d:0};const d=townDoor(dr),c=[];if(nearBench())c.push({k:'bench',d:Math.abs(TP.y-BENCH.y)+.3});if(d)c.push({k:'door',d:Math.hypot(TP.x-d.dx,TP.y-d.dy),door:d});
   if(nearKid())c.push({k:'kid',d:Math.hypot(TP.x-KID.x,TP.y-KID.y)});if(nearCat())c.push({k:'cat',d:Math.hypot(TP.x-CAT.x,TP.y-CAT.y)});
   if(nearGoRound())c.push({k:'go',d:Math.max(.2,Math.hypot((TP.x-GORO.x)/(GORO.rx+.9),(TP.y-GORO.y)/(GORO.ry+.9))*1.2)});if(nearPrin())c.push({k:'prin',d:Math.hypot(TP.x-PRIN.x,TP.y-PRIN.y)});
   return c.sort((a,b)=>a.d-b.d)[0]||null}
-function townUse(p){if(p.k==='kid')pushKid();else if(p.k==='cat')petCat();else if(p.k==='go')spinGoRound();else if(p.k==='prin')talkPrin();else enterDoor(p.door)}
-const townPrompt=p=>p.k==='kid'?`[${kl('use')}] Push the kid`:p.k==='cat'?`[${kl('use')}] Pet Ernesto`:p.k==='go'?`[${kl('use')}] Spin the roundabout`:p.k==='prin'?`[${kl('use')}] Talk to the princess`:`[${kl('use')}] Enter ${p.door.t}`;
+function townUse(p){if(p.k==='bench')sitBench();else if(p.k==='stand')standUp();else if(p.k==='kid')pushKid();else if(p.k==='cat')petCat();else if(p.k==='go')spinGoRound();else if(p.k==='prin')talkPrin();else enterDoor(p.door)}
+const townPrompt=p=>p.k==='bench'?`[${kl('use')}] Sit on the bench`:p.k==='stand'?`[${kl('use')}] Stand up`:p.k==='kid'?`[${kl('use')}] Push the kid`:p.k==='cat'?`[${kl('use')}] Pet Ernesto`:p.k==='go'?`[${kl('use')}] Spin the roundabout`:p.k==='prin'?`[${kl('use')}] Talk to the princess`:`[${kl('use')}] Enter ${p.door.t}`;
 /* Ernesto, a black cat that wanders around town. Walk up and press E: it stops, looks at you and meows. */
 const CAT={x:9.5,y:10.5,tx:9.5,ty:10.5,wait:1,face:1,walk:0,meow:0,lt:0,sit:0};
 function catPick(){for(let i=0;i<30;i++){const x=rnd(1.5,28.5),y=rnd(4.6,16.4);if(!tSolid(x,y)&&!tSolid(x-.3,y)&&!tSolid(x+.3,y)&&Math.hypot(x-CAT.x,y-CAT.y)>2){CAT.tx=x;CAT.ty=y;return}}}
@@ -2475,7 +2525,7 @@ function renderShop(){sortInv();const k=T.shop,K=KEEP[k],b=BLD.find(x=>x.k===k);
     <div class="shop-btns"><button class="btn" data-a="shopsell">BACK TO THE WARES</button></div>`}
   else if((k==='smith'||k==='alchemist')&&T.sell){say='Let\'s see what you dragged up from the dark.';
     body=`<div class="sh-lab">SELL TO ${k==='smith'?'THE SMITH':'THE ALCHEMIST'} <span>· your pack ${S.inv.length}/${S.slots}, click an item or gem stack to sell it</span></div>${bagGrid((it,i)=>`data-a="sell" data-i="${i}" data-tip="${tip(itTip(it)+`<div class="hr"></div><div class="gold">Sells for ${fmt(it.value)}g</div><div class="dim">Click to sell</div>`,RAR[it.rar].c)}"`,g=>`data-a="sellgem" data-k="${g.k}" data-tip="${tip(`<h3 style="color:${g.c}">${g.n} x${S.gems[g.k]}</h3><div>${g.v}g each · gems stack and take no pack slots</div><div class="hr"></div><div class="gold">Sells for ${fmt(g.v*S.gems[g.k])}g</div><div class="dim">Click to sell the whole stack</div>`,g.c)}"`,-1,'wide')}
-    <div class="shop-btns">${S.inv.length||gemCount(S.gems)?`<button class="btn go" data-a="sellitems">SELL WHOLE PACK (${fmt(invValue())}g)</button>`:''}${(v=>v?`<button class="btn go" data-a="sellnoepic">SELL ALL BUT EPIC &amp; LEGENDARY (${fmt(v)}g)</button>`:'')(S.inv.filter(it=>!keepEpic(it)).reduce((a,it)=>a+it.value,0)+gemVal(S.gems))}<button class="btn" data-a="shopsell">BACK TO THE WARES</button></div>`}
+    <div class="shop-btns">${(v=>v?`<button class="btn go" data-a="sellnoepic">SELL ALL BUT EPIC &amp; LEGENDARY (${fmt(v)}g)</button>`:'')(S.inv.filter(it=>!keepEpic(it)).reduce((a,it)=>a+it.value,0)+gemVal(S.gems))}<button class="btn" data-a="shopsell">BACK TO THE WARES</button></div>`}
   else if(k==='smith'){if(!S.smith)rollSmith();const full=S.inv.length>=S.slots;
     const ware=([it,i])=>{const rc=RAR[it.rar].c;if(it.sold)return item(icon(it),{cls:'sold',tag:'SOLD',rc,tp:tip(nameH(it.name,it.rar,rc)+`<div class="dim">Sold. New stock arrives each time you come back from the Abyss.</div>`,rc)});
       const ok=S.gold>=it.price&&!full,eq=S.gear[it.kind];
