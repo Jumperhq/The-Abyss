@@ -2189,7 +2189,7 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
   for(const d of floorDecor(F)){const sx=d.x*TS-cx+d.ox,sy=d.y*TS-cy+d.oy;if(sx<-TS||sy<-TS||sx>W||sy>H)continue;ctx.drawImage(decSpr(d.k,F.b),Math.round(sx),Math.round(sy),TS,TS)}
   const vis=(x,y)=>F.vis[Math.floor(y)*MW+Math.floor(x)];
   const ob=(o,s,sz=TS)=>{if(F.ex[o.y*MW+o.x]){const sx=o.x*TS-cx,sy=o.y*TS-cy;ctx.drawImage(s,sx,sy,sz,sz)}};
-  if(F.down)ob(F.down,sprStairsDown);ob(F.up,R.f===1?sprStairsUp:sprStairsUp);if(F.way&&F.ex[F.way.y*MW+F.way.x])drawAngelFountain(F.way.x*TS-cx+16,F.way.y*TS-cy+30,t,F.way.used);
+  if(F.down&&F.ex[F.down.y*MW+F.down.x])drawLadderDown(F.down.x*TS-cx+16,F.down.y*TS-cy+16,t,F.boss&&!F.bossDead);ob(F.up,R.f===1?sprStairsUp:sprStairsUp);if(F.way&&F.ex[F.way.y*MW+F.way.x])drawAngelFountain(F.way.x*TS-cx+16,F.way.y*TS-cy+30,t,F.way.used);
   for(const c of F.chests){ob(c,c.open&&!(c.left&&c.left.length)?sprChestOpen:sprChest);if(!c.open){const sealed=c.guards&&c.guards.some(g=>!g.dead);const gx=c.x*TS-cx+16,gy=c.y*TS-cy+16;ctx.fillStyle=sealed?`rgba(255,70,70,${.15+.1*Math.sin(t*4)})`:`rgba(255,216,74,${.2+.15*Math.sin(t*6)})`;ctx.beginPath();ctx.arc(gx,gy,22,0,7);ctx.fill()}}
   for(const g of F.golds)if(!g.got)ob(g,gemSpr(g.spr||'sapphire'));for(const p of F.pots)if(!p.got)ob(p,sprPot);
   drawFires(cx,cy,t);
@@ -2234,6 +2234,16 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;ctx.beginPath();ctx.moveTo(px,py-4);ctx.lineTo(px+Math.cos(a)*20,py-4+Math.sin(a)*22);ctx.stroke()}for(const r of[8,15]){ctx.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI/4+.2;ctx.lineTo(px+Math.cos(a)*r,py-4+Math.sin(a)*r*1.1)}ctx.stroke()}ctx.restore()}
   hud(F,cx,cy,t);drawIntro(t);if(R.darkT>0)drawDark(cx,cy) // banshee wail: 1.2s of darkness with a little light around you
   if(R.fade>0){ctx.fillStyle=`rgba(0,0,0,${R.fade*2})`;ctx.fillRect(0,0,W,H)}}
+/* the way down: a golden ladder in a dark hole with a bright stone rim, a soft pulsing glow and a bobbing arrow, so it stands out
+   on every floor colour. While a boss still guards it, it glows red and has no arrow. */
+function drawLadderDown(x,y,t,sealed){x=Math.round(x);y=Math.round(y);const p=RM?.5:.5+.5*Math.sin(t*3),q=(c,a,b,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h)};
+  ctx.save();const gr=ctx.createRadialGradient(x,y,12,x,y,50),c=sealed?'255,70,60':'255,205,80';gr.addColorStop(0,`rgba(${c},${.5+.25*p})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(x-50,y-50,100,100);
+  const rim=sealed?'#c85a50':'#ffd84a',lite=sealed?'#ff9a8a':'#fff2b0',wood=sealed?'#8a5048':'#ffc23a',dark=sealed?'#5a2a28':'#a86a18';
+  q('#0a0610',-20,-20,40,40);q(rim,-18,-18,36,36);q(lite,-18,-18,36,2);q(lite,-18,-18,2,36);q(dark,-18,16,36,2);q(dark,16,-18,2,36);
+  q('#0a0610',-14,-14,28,28);q('#241a3c',-14,-14,28,5);
+  for(const a of[-9,5]){q(wood,a,-17,4,28);q(lite,a,-17,1,28)}for(let i=0;i<4;i++){q(i<3?wood:dark,-5,-12+i*7,10,3);if(i<3)q(lite,-5,-12+i*7,10,1)}
+  if(!sealed){const b=y-34-(RM?0:Math.abs(Math.sin(t*3))*6),tri=(k,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-10-k,b-6-k);ctx.lineTo(x+10+k,b-6-k);ctx.lineTo(x,b+7+k*1.6);ctx.fill();ctx.fillRect(x-4-k,b-15-k,8+k*2,11+k)};tri(2.5,'#0a0610');tri(0,'#ffe27a')}
+  ctx.restore()}
 function bar(x,y,w,h,p,c){ctx.fillStyle='#14101c';ctx.fillRect(x-2,y-2,w+4,h+4);ctx.fillStyle='#3a2f4c';ctx.fillRect(x,y,w,h);ctx.fillStyle=c;ctx.fillRect(x,y,Math.max(0,w*p),h)}
 /* banshee wail darkness: the tile around you is at 50% brightness, the next ring at 10%, everything else pitch black */
 function drawDark(cx,cy){const k=Math.min(1,R.darkT/.2),x=R.px*TS-cx,y=R.py*TS-cy,r1=1.5*TS,r2=2.5*TS;ctx.save();
