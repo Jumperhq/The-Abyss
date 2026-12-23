@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <title>The Abyss</title>
 <meta name="claude:search" content="The Abyss is a single-player 2D pixel-art dungeon crawler. Explore 101 procedurally generated floors with free movement, fight turn-based battles, and decide each time whether to descend for better loot or return to town to cash out. Dying loses 80% of your backpack. Looks like a retro roguelike / JRPG hybrid.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#09070f">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#09070f;overflow:hidden;font-family:'VT323',monospace;color:#e8e4f4}
@@ -167,6 +169,54 @@ canvas{display:block;width:960px;height:576px;image-rendering:pixelated;backgrou
 @keyframes kSway{0%,100%{transform:rotate(-3deg) translateX(-3px)}50%{transform:rotate(3deg) translateX(3px)}}
 @keyframes kBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---- phone and tablet: touch controls (only shown once the game is in touch mode) ---- */
+@media (pointer:coarse){:root{color-scheme:dark}} /* stops Samsung Internet's dark mode from recolouring the game */
+#tc{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;--u:1px;font-family:'Press Start 2P',monospace;color:#fff}
+body.touch,body.touch *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.touch{overscroll-behavior:none;touch-action:none;position:fixed;inset:0}
+body.touch canvas{touch-action:none;cursor:default}
+body.touch.play #tc{display:block}
+#tc>div,#tc .tb{touch-action:none}
+#tstick{pointer-events:auto;position:absolute;left:0;bottom:0;width:46%;top:26%}
+#tbase{position:absolute;width:calc(124*var(--u));height:calc(124*var(--u));margin:calc(-62*var(--u)) 0 0 calc(-62*var(--u));border-radius:50%;box-sizing:border-box;border:3px solid rgba(200,190,255,.45);background:rgba(40,30,80,.3);opacity:.6;pointer-events:none}
+#tbase.on{opacity:1}
+#tknob{position:absolute;left:50%;top:50%;width:calc(56*var(--u));height:calc(56*var(--u));margin:calc(-28*var(--u)) 0 0 calc(-28*var(--u));border-radius:50%;background:rgba(200,190,255,.6);border:3px solid #fff;box-sizing:border-box}
+#tc .tb{pointer-events:auto;position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3*var(--u));box-sizing:border-box;border-radius:50%;border:3px solid var(--c,#8a78d6);background:rgba(30,22,56,.62);font-size:calc(8*var(--u));line-height:1.2;text-align:center;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
+#tc .tb b{font-weight:normal;font-size:calc(11*var(--u));color:#ffd84a}
+#tc .tb.on{background:rgba(130,110,210,.8);transform:scale(.94)}
+#tc .tb.off{opacity:.42}
+#tc .tb.hide{display:none}
+#tc .tb.hot{background:rgba(44,130,64,.9);border-color:#a8ffb8}
+#tatk{--c:#ff8a6a;width:calc(92*var(--u));height:calc(92*var(--u));right:calc(14*var(--u) + env(safe-area-inset-right));bottom:calc(16*var(--u));font-size:calc(10*var(--u))!important}
+#tpow{--c:#ffd84a;width:calc(62*var(--u));height:calc(62*var(--u));right:calc(116*var(--u) + env(safe-area-inset-right));bottom:calc(10*var(--u))}
+#tcape{--c:#5ae6ff;width:calc(58*var(--u));height:calc(58*var(--u));right:calc(104*var(--u) + env(safe-area-inset-right));bottom:calc(82*var(--u))}
+#tpot{--c:#ff9aa0;font-size:calc(7*var(--u))!important;width:calc(58*var(--u));height:calc(58*var(--u));right:calc(38*var(--u) + env(safe-area-inset-right));bottom:calc(118*var(--u))}
+#tuse{--c:#7be08a;width:calc(64*var(--u));height:calc(64*var(--u));right:calc(14*var(--u) + env(safe-area-inset-right));bottom:calc(186*var(--u));font-size:calc(10*var(--u))!important}
+#ttop{position:absolute;right:calc(8*var(--u) + env(safe-area-inset-right));top:calc(8*var(--u));display:flex;gap:calc(6*var(--u))}
+#tc #ttop .tb{position:static;border-radius:calc(8*var(--u));width:calc(46*var(--u));height:calc(40*var(--u));border-width:2px}
+#thint{display:none;position:absolute;left:0;right:0;text-align:center;font-family:'VT323',monospace;font-size:18px;color:#ffd84a}
+body.portrait #ttop{top:calc(var(--gh) + 10px);right:0;left:0;justify-content:center}
+body.portrait #thint{display:block;top:calc(var(--gh) + 60px)}
+body.portrait #tstick{top:calc(var(--gh) + 90px);width:50%}
+body.portrait #tatk{bottom:40px}body.portrait #tpow{bottom:34px}body.portrait #tcape{bottom:106px}body.portrait #tpot{bottom:142px}body.portrait #tuse{bottom:210px}
+/* bigger text and tap targets inside the menus */
+body.touch .btn{font-size:13px;padding:13px 14px;margin:4px}
+body.touch .pnl{max-height:560px;touch-action:pan-y;overscroll-behavior:contain;font-size:24px}
+body.touch .pnl *,body.touch .wares,body.touch .wares *{touch-action:pan-y}
+body.touch .pnl input[type=range]{width:300px;height:38px;touch-action:none}
+body.touch .pnl .dim{font-size:21px!important}
+body.touch .wares{overflow:hidden auto;overscroll-behavior:contain}
+body.touch .shop-top .btn{margin:0 0 0 6px;padding:12px}
+body.touch .bag-grid{grid-template-columns:repeat(10,62px)}
+body.touch .bag-grid .bag-c{width:62px;height:62px}body.touch .bag-grid .bag-c img{width:48px;height:48px}
+body.touch .bag-grid.wide{grid-template-columns:repeat(10,60px);gap:4px}body.touch .bag-grid.wide .bag-c{width:60px;height:60px}body.touch .bag-grid.wide .bag-c img{width:46px;height:46px}
+body.touch .bag-c i{font-size:22px}
+body.touch .cs-bagrow{gap:7px}body.touch .cs-bag{width:52px;height:52px;opacity:.85}body.touch .cs-bag img{width:42px;height:42px}
+body.touch .cs-slot:hover .cs-tip{display:none}
+body.touch .tray .si{width:58px;height:58px}body.touch .tray .si img{width:46px;height:46px}
+body.touch #tip{width:400px;font-size:24px;pointer-events:auto;max-height:564px;overflow:auto;touch-action:pan-y}
+body.touch #tip h3{font-size:13px}
+body.touch #tip .tipbtns{display:flex;gap:6px;margin-top:8px;position:sticky;bottom:-7px;padding:4px 0;background:#100b1a}body.touch #tip .tipbtns .btn{flex:1;margin:0;font-size:14px;padding:15px 6px}
 </style>
 </head>
 <body>
@@ -699,7 +749,7 @@ function hitGob(m,mu,pw){const ps=pst(),e=m.e,cr=Math.random()*100<ps.crit;
 
 /* ================= LEGENDARY WEAPON EFFECTS ================= */
 /* Legendary and Mythic weapons get a special power based on their class (works on ones you already own too). */
-const LEGFX={sword:{n:'Necromancy',d:'foes you slay rise as undead allies (20% of their ATK and HP, max 5)'},
+const LEGFX={sword:{n:'Necromancy',d:'foes you slay rise as undead allies (22% of their ATK, 20% of their HP, max 5)'},
   dagger:{n:'Frenzy',d:'every hit on a foe gives +1% attack speed, up to +50%. Lost if you go 2 seconds without a hit'},
   hammer:{n:'Thunderstrike',d:'25% chance per hit to chain lightning to 3 nearby foes (57.5% dmg)'},
   polearm:{n:'Frostbite',d:'hits chill foes, slowing them 50% for 2.5s'},
@@ -724,7 +774,7 @@ function legOnHit(m,d,pw){const L=legFx();if(!L||m.dead)return;const F=R.F,e=m.e
 function legOnKill(m){if(legFx()!=='sword'||m.e.boss||m.gob)return;R.allies=R.allies||[];
   if(R.allies.length>=ALLY_MAX){const old=R.allies.shift();burst(old.x,old.y,'#8a8290',12,3)}
   const e=m.e,max=Math.max(1,Math.round(e.max*.2));
-  R.allies.push({x:m.x,y:m.y,shape:m.shape,max,hp:max,atk:Math.max(1,Math.round(e.atk*.2)),r:m.r||.32,cd:.8,face:m.face||1,flash:0,rise:.6,spd:Math.max(2.8,m.spd||2.4),phase:!!m.phase});
+  R.allies.push({x:m.x,y:m.y,shape:m.shape,max,hp:max,atk:Math.max(1,Math.round(e.atk*.22)),r:m.r||.32,cd:.8,face:m.face||1,flash:0,rise:.6,spd:Math.max(2.8,m.spd||2.4)*1.1,phase:!!m.phase});
   ft(m.x,m.y-.9,'RISE!','#7be08a',true);burst(m.x,m.y,'#7be08a',16,3);tone(140,.4,'sawtooth',.06,280);tone(210,.4,'triangle',.05,420,.1)}
 function updateAllies(F,dt){R.zaps=(R.zaps||[]).filter(z=>(z.l-=dt)>0);const A=R.allies||[];if(!A.length)return;
   for(const a of A){a.flash=Math.max(0,a.flash-dt);a.cd-=dt;a.swipe=Math.max(0,(a.swipe||0)-dt);if(a.rise>0){a.rise-=dt;continue}
@@ -825,7 +875,7 @@ function drawLove(cx,cy,t){const F=R.F;if(F.f!==MAXF||!F.bossDead)return;if(!R.l
 
 /* ================= RUN ================= */
 let state='title',R=null,keys={},panelOpen=false,B=null;
-const toasts=[];const toast=(t,c='#fff')=>{toasts.push({t,c,life:2.8})};
+const toasts=[];const toast=(t,c='#fff')=>{toasts.push({t:tt(t),c,life:2.8})};
 function newRun(startF){R={f:startF,floors:{},px:0,py:0,hp:pst().maxhp,inv:0,fade:0,chan:0,invul:0,face:1,walk:0,F:null,poison:null,aim:0,atkCD:0,pwCD:0,proj:[],fx:[],ft:[],rings:[],swing:null};S.runs++;enterFloor(startF,'up')}
 function getFloor(f){if(!R.floors[f])R.floors[f]=genFloor(f);return R.floors[f]}
 function enterFloor(f,at){perfGrace=600;R.f=f;R.F=getFloor(f);R.proj=[];R.rings=[];R.swing=null;R.zones=[];R.timers=[];R.fires=[];R.fz=0;R.fzT=0;R.slowT=0;R.snareT=0;R.snareImm=0;R.phaseT=0;R.darkT=0;const p=at==='up'?R.F.up:(R.F.down||R.F.up);R.px=p.x+.5;R.py=p.y+.5;R.fade=.5;
@@ -849,7 +899,7 @@ function reveal(force){const F=R.F,tx=Math.floor(R.px),ty=Math.floor(R.py),ti=ty
 
 function updateExplore(dt){
   const F=R.F;let dx=0,dy=0;
-  if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;
+  if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;if(TOUCH.mv){dx=TOUCH.mx;dy=TOUCH.my}
   if(dx||dy){const l=Math.hypot(dx,dy),sp=4.6*(hasBuff('swift')?1.3:1)*(1+gearB('ms')/100)*(R.slowT>0?.55:1)*(R.snareT>0?0:1)*dt/l;if(R.phaseT>0){R.px=Math.max(1.3,Math.min(MW-1.3,R.px+dx*sp));R.py=Math.max(1.3,Math.min(MH-1.3,R.py+dy*sp))} // Wraith Walk: walls don't block
     else tryMove(F,{get x(){return R.px},set x(v){R.px=v},get y(){return R.py},set y(v){R.py=v}},dx*sp,dy*sp,PHX,.26);if(dx)R.face=dx;R.walk+=dt*10;R.stepT=(R.stepT||0)-dt;if(R.stepT<=0){R.stepT=.3;R.stepAlt=!R.stepAlt;SFX.step(R.stepAlt)}reveal()}
   R.snareT=Math.max(0,(R.snareT||0)-dt);R.snareImm=Math.max(0,(R.snareImm||0)-dt);R.darkT=Math.max(0,(R.darkT||0)-dt);R.invul=Math.max(0,R.invul-dt);R.fade=Math.max(0,R.fade-dt);
@@ -895,7 +945,7 @@ try{const j=JSON.parse(localStorage.getItem(SETKEY)||'null');if(j){const jk=j.kb
   CFG.kb=Object.assign({...KB_DEF},jk);if(!jk.cape&&Object.keys(CFG.kb).some(a=>a!=='cape'&&CFG.kb[a]===CFG.kb.cape))CFG.kb.cape=['r','f','g','x','z','v'].find(k=>!Object.values(CFG.kb).includes(k))||'';if(j.v===2){if(j.sfx!=null)CFG.sfx=+j.sfx;if(j.music!=null)CFG.music=+j.music}}}catch(e){}
 function saveCfg(){try{localStorage.setItem(SETKEY,JSON.stringify(CFG))}catch(e){}}
 const held=a=>!!keys[CFG.kb[a]];
-const kl=a=>keyLabel(CFG.kb[a]);
+const kl=a=>TOUCH.on?TOUCH.L[a]:keyLabel(CFG.kb[a]);
 function keyLabel(k){return{' ':'SPACE',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',Shift:'SHIFT',Control:'CTRL',Alt:'ALT',CapsLock:'CAPS',Backspace:'BKSP'}[k]||(k.length===1?k.toUpperCase():k.toUpperCase())}
 function bindKey(a,k){const other=Object.keys(CFG.kb).find(x=>CFG.kb[x]===k);if(other&&other!==a)CFG.kb[other]=CFG.kb[a];CFG.kb[a]=k;saveCfg();
   return other&&other!==a?other:null}
@@ -909,7 +959,7 @@ function au(){if(S.mute||!AC||AC.state!=='running')return null;return AC}
 function unlockAudio(){if(S.mute)return;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state!=='running')AC.resume().catch(()=>{});
   const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
-['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,unlockAudio,true));
+['keydown','pointerdown','touchstart','touchend'].forEach(ev=>addEventListener(ev,unlockAudio,true));
 /* Background music (files in a "music" folder next to index.html), follows M mute. Volume: each area's vol below x the Music slider in Settings.
    Dungeon: music/dungeon.mp3 on loop. Town: music/town1-3.mp3 as a playlist (starts on a random song, then plays
    them in order and wraps). Each fades in when you arrive and out when you leave; quiet on the title and death screens. */
@@ -931,9 +981,9 @@ function syncMusic(dt){const area=musicArea();
       m.volume=m.volume<tg?Math.min(tg,m.volume+dt*M.vol/1.5):Math.max(tg,m.volume-dt*M.vol/.8)}
     else if(!m.paused){m.volume=Math.max(0,m.volume-dt*M.vol/.8);if(m.volume<=0)m.pause()}}}
 /* browsers only allow audio to start from a key press / click, so (re)start the music right inside one */
-['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,()=>{for(const k in MUS)MUS[k].blocked=false;
+['keydown','pointerdown','touchstart','touchend'].forEach(ev=>addEventListener(ev,()=>{for(const k in MUS)MUS[k].blocked=false;
   const k=musicArea();if(k&&(!MUS[k].el||MUS[k].el.paused))bgmPlay(k)},true));
-function soundStatus(){const m=kl('mute');if(S.mute)return['Sound off ('+m+')','#9a92b8'];if(!AC||AC.state!=='running')return['Sound: press any key or click to enable','#ff9a2e'];return['Sound on ('+m+')','#7be08a']}
+function soundStatus(){if(TOUCH.on)return['',''];const m=kl('mute');if(S.mute)return['Sound off ('+m+')','#9a92b8'];if(!AC||AC.state!=='running')return['Sound: press any key or click to enable','#ff9a2e'];return['Sound on ('+m+')','#7be08a']}
 function tone(f,d,type='square',v=.08,f2=null,delay=0){const a=au();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(sfxOut(a));o.start(t);o.stop(t+d+.02)}
 let NOISEBUF=null;
@@ -1128,7 +1178,7 @@ function drawChestFx(t,dt){const C=CH;updateChest(dt);
       const sl=(cd.gem?bestGem(cd.gems).n:RAR[r].n).toUpperCase()+'!';ctx.fillStyle='#000';ctx.fillText(sl,2,2);ctx.fillStyle=cardCol(cd,t);ctx.fillText(sl,0,0);ctx.restore();ctx.textAlign='left';ctx.globalAlpha=1}}
   ctx.restore();
   if(C.flash>0){ctx.fillStyle=`rgba(255,255,255,${C.flash*.85})`;ctx.fillRect(0,0,W,H)}
-  ctx.textAlign='center';ctx.font='22px VT323,monospace';ctx.fillStyle=`rgba(200,192,224,${C.done?.6+.4*Math.sin(t*4):.45})`;ctx.fillText(C.done?'[E] / click to continue':'[E] / click to skip',480,566);ctx.textAlign='left'}
+  ctx.textAlign='center';ctx.font='22px VT323,monospace';ctx.fillStyle=`rgba(200,192,224,${C.done?.6+.4*Math.sin(t*4):.45})`;ctx.fillText(TOUCH.on?(C.done?'Tap to continue':'Tap to skip'):C.done?'[E] / click to continue':'[E] / click to skip',480,566);ctx.textAlign='left'}
 
 function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapStep(m,dt);if(m.lunge){if(!m.lunge.hit&&Math.hypot(R.px-m.x,R.py-m.y)<m.r+.32){m.lunge.hit=1;hurtPlayer(dmgCalc(m.e.atk*1.2,pst().def)*rnd(.9,1.1),m)}
       if(!m.leap){if(!m.lunge.hit){exposeMon(m,1,1);ft(m.x,m.y-m.r-.5,'MISSED!','#ffd84a')}m.lunge=null;m.cd=Math.max(m.cd,rnd(1.2,1.8))}}return}m.chill=Math.max(0,(m.chill||0)-dt);
@@ -1435,7 +1485,8 @@ function monStrike(F,m){const e=m.e,ps=pst(),it=m.intent,pd=Math.hypot(R.px-m.x,
 function updateCombat(F,dt){
   if(R.fzT>0){R.fzT-=dt;if(R.fzT<=0){R.fz=0;R.fzMaxed=0}}
   R.atkCD-=dt;R.pwCD-=dt;R.hurtT=Math.max(0,(R.hurtT||0)-dt);R.shake=Math.max(0,(R.shake||0)-dt);R.recoil=Math.max(0,(R.recoil||0)-dt);
-  if(R.cam){const wx=(mouse.sx+R.cam.cx)/TS,wy=(mouse.sy+R.cam.cy)/TS;R.aim=Math.atan2(wy-R.py,wx-R.px);R.face=Math.cos(R.aim)>=0?1:-1}
+  if(TOUCH.on){const W_=curW();R.aim=touchAim(R.px,R.py,R.aim||0,F,!!W_.ranged,W_.reach||RT.reach);R.face=Math.cos(R.aim)>=0?1:-1}
+  else if(R.cam){const wx=(mouse.sx+R.cam.cx)/TS,wy=(mouse.sy+R.cam.cy)/TS;R.aim=Math.atan2(wy-R.py,wx-R.px);R.face=Math.cos(R.aim)>=0?1:-1}
   if(mouse.power){mouse.power=false;if(R.pwCD<=0)playerAttack(true);else SFX.deny()}
   else if(mouse.down&&R.atkCD<=0)playerAttack(false);
   if(R.swing){R.swing.t+=dt;if(R.swing.t>=R.swing.dur+.08)R.swing=null}
@@ -1844,6 +1895,7 @@ function charUI(refresh){sortInv();if(!refresh)SFX.page();const ps=pst(),ef=effe
     <div class="cs-bagrow" style="margin-top:0">${bag||'<span class="dim">No gear in your backpack.</span>'}</div>
    </div></div>
   </div>`);
+  if(TOUCH.on){$('#ui').insertAdjacentHTML('beforeend','<div id="tip"></div>');T.tips=[];$('#ui').querySelectorAll('.cs-bag').forEach(e=>{const it=S.inv[+e.dataset.i];e.dataset.tip=T.tips.push([cmpTip(it),RAR[it.rar].c])-1})}
   panelKind='char';const cv=$('#dollcv');if(cv)drawDoll(cv)}
 let panelKind='',IVSEL=-1;const BCLK={i:-1,t:0};
 const rgc=r=>r>=2?'rg'+Math.min(r,5):'';
@@ -1877,15 +1929,15 @@ const SET={wait:null,from:null};
 function settingsUI(){if(panelKind!=='settings'){SET.from=state;SET.wait=null}const vol=(k,n)=>`<div class="setrow"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${CFG[k]}" data-vol="${k}"><b id="vol-${k}">${CFG[k]}%</b></div>`;
   ui(`<div class="pnl" style="width:600px"><h1>SETTINGS</h1><h2>SOUND</h2>${vol('music','Music')}${vol('sfx','Sound effects')}
   <div class="setrow"><span>All sound</span><button class="btn ${S.mute?'bad':'go'}" data-a="setmute">${S.mute?'MUTED':'ON'}</button></div>
-  <h2 style="margin-top:10px">KEY BINDS</h2><div class="dim" style="margin-bottom:6px">Click a key, then press the new one (Esc cancels). Arrow keys always move, Space always uses, Esc always closes.</div>
-  ${Object.keys(KB_DEF).map(a=>`<div class="setrow"><span>${KB_NAME[a]}</span><button class="btn ${SET.wait===a?'go':''}" data-a="setkey" data-k="${a}">${SET.wait===a?'PRESS A KEY...':kl(a)}</button></div>`).join('')}
-  <div class="center" style="margin-top:8px"><button class="btn" data-a="setreset">RESET KEYS</button><button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
+  ${TOUCH.on?'<h2 style="margin-top:10px">CONTROLS</h2><div>Left thumb: touch and drag to walk.<br>ATTACK: hold it to hit the nearest enemy, or hold it and drag to aim yourself.<br>USE lights up next to stairs, doors and fountains.</div>':`<h2 style="margin-top:10px">KEY BINDS</h2><div class="dim" style="margin-bottom:6px">Click a key, then press the new one (Esc cancels). Arrow keys always move, Space always uses, Esc always closes.</div>
+  ${Object.keys(KB_DEF).map(a=>`<div class="setrow"><span>${KB_NAME[a]}</span><button class="btn ${SET.wait===a?'go':''}" data-a="setkey" data-k="${a}">${SET.wait===a?'PRESS A KEY...':keyLabel(CFG.kb[a])}</button></div>`).join('')}`}
+  <div class="center" style="margin-top:8px">${TOUCH.on?'':'<button class="btn" data-a="setreset">RESET KEYS</button>'}<button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
 function closeSettings(){SET.wait=null;const f=SET.from;SET.from=null;if(f==='title'||state==='title')titleUI();else if(state==='town')townUI();else clearUI()}
 $('#ui').addEventListener('input',e=>{const r=e.target.closest('[data-vol]');if(!r)return;const k=r.dataset.vol;CFG[k]=+r.value;saveCfg();const l=$('#vol-'+k);if(l)l.textContent=CFG[k]+'%'});
 $('#ui').addEventListener('change',e=>{const r=e.target.closest('[data-vol]');if(r&&r.dataset.vol==='sfx')SFX.click()});
 /* re-drawing the same panel (clicking an item, equipping...) keeps every scroll position instead of jumping back to the top */
 function ui(h){const u=$('#ui'),h1=e=>{const t=e.querySelector('h1,.shop-sign');return t?t.textContent:''},old=h1(u),keep=[...u.querySelectorAll('*')].filter(e=>e.scrollTop>0).map(e=>[e.className,e.scrollTop]);
-  u.innerHTML=h;panelOpen=true;panelKind='';
+  u.innerHTML=tt(h);panelOpen=true;panelKind='';
   if(keep.length&&old&&old===h1(u))for(const[c,top]of keep){const e=[...u.querySelectorAll('*')].find(x=>x.className===c);if(e)e.scrollTop=top}}
 function closeChar(){if(state==='town')townUI();else clearUI()}
 function clearUI(){$('#ui').innerHTML='';panelOpen=false;panelKind=''}
@@ -1960,10 +2012,95 @@ addEventListener('blur',()=>{keys={};mouse.down=false});
 cv.addEventListener('click',e=>{if(state==='chest')chestSkip();else if(state==='opening')openingSkip()});
 const setMouse=e=>{const r=cv.getBoundingClientRect();mouse.sx=(e.clientX-r.left)*W/r.width;mouse.sy=(e.clientY-r.top)*H/r.height};
 addEventListener('mousemove',setMouse);
-cv.addEventListener('mousedown',e=>{setMouse(e);if((state!=='explore'&&state!=='town')||panelOpen)return;if(e.button===0)mouse.down=true;else if(e.button===2)mouse.power=true;e.preventDefault()});
+cv.addEventListener('mousedown',e=>{if(TOUCH.on)return;setMouse(e);if((state!=='explore'&&state!=='town')||panelOpen)return;if(e.button===0)mouse.down=true;else if(e.button===2)mouse.power=true;e.preventDefault()});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-function fit(){const k=Math.min(innerWidth/W,innerHeight/H);$('#wrap').style.transform=`translate(-50%,-50%) scale(${k})`}
+function fit(){const k=Math.min(innerWidth/W,innerHeight/H),w=$('#wrap').style,port=TOUCH.on&&innerHeight>innerWidth;
+  document.body.classList.toggle('portrait',port);w.top=port?'0':'';w.transformOrigin=port?'top center':'';
+  w.transform=port?`translate(-50%,24px) scale(${k})`:`translate(-50%,-50%) scale(${k})`; // upright phone: picture on top, controls below
+  TOUCH.u=clamp(Math.min(innerWidth,innerHeight)/360,.7,1.5);const tc=$('#tc').style;tc.setProperty('--u',TOUCH.u+'px');tc.setProperty('--gh',(port?24+H*k:0)+'px')}
+/* ================= TOUCH CONTROLS (phones and tablets) ================= */
+/* Left thumb: a stick that appears wherever you touch. Right thumb: hold ATTACK to hit the nearest enemy, or hold it and
+   drag to aim by hand. The other buttons press the matching key, so they go through the same code as the keyboard.
+   Touch mode starts by itself on a phone; a real key press or mouse click on a PC with a touch screen switches it off. */
+const COARSE=matchMedia('(pointer: coarse)').matches;
+const TOUCH={on:false,mv:false,mx:0,my:0,atk:null,aim:null,pass:false,armed:null,key:'',back:false,
+  L:{up:'STICK',left:'',down:'',right:'',use:'USE',pack:'BAG',char:'HERO',potion:'POTION',recall:'TOWN',cape:'CAPE',mute:'MENU',settings:'MENU'}};
+/* menu and tooltip wording for fingers instead of a mouse */
+function tt(s){if(!TOUCH.on||typeof s!=='string')return s;
+  return s.replace('Hover any item to see its stats. Backpack gear is compared with what you have on. C opens the full character page.','Tap any item to see its stats. Backpack gear is compared with what you have on.')
+    .replace('Hover an item to see it. Click it to equip or drop it. Double-click gear to equip it right away.','Tap an item to see it, equip it or drop it. Tap it twice to equip it right away.')
+    .replace('Hover to look, click to buy','Tap to look, tap again to buy').replace('click an item or gem stack to sell it','tap an item or gem stack, then tap SELL')
+    .replace(/Click to (buy back|buy|train|sell|pour)/g,'Tap again to $1').replace('Click or press a key','Tap')
+    .replace(/ \((Esc|C)\)/g,'').replace(/\bHover\b/g,'Tap').replace(/\bClick\b/g,'Tap').replace(/\bclick\b/g,'tap')}
+{const d=document.createElement('div');d.id='tc';
+  d.innerHTML=`<div id="tstick"><div id="tbase"><div id="tknob"></div></div></div>
+  <div class="tb" id="tatk">ATTACK</div><div class="tb" id="tpow">POWER<b></b></div><div class="tb" id="tcape">CAPE<b></b></div><div class="tb" id="tpot">POTION<b></b></div><div class="tb" id="tuse">USE</div>
+  <div id="ttop"><div class="tb" data-key="pack">BAG</div><div class="tb" data-key="char">HERO</div><div class="tb" data-key="recall">TOWN</div><div class="tb" data-key="settings">MENU</div><div class="tb" id="tfull">FULL</div></div>
+  <div id="thint">Turn your phone sideways for a bigger picture</div>`;document.body.appendChild(d)}
+function touchMode(on){if(TOUCH.on===on)return;TOUCH.on=on;document.body.classList.toggle('touch',on);if(!on)touchRelease();TOUCH.key='';fit()}
+function touchKey(a){const key=CFG.kb[a]||KB_DEF[a];dispatchEvent(new KeyboardEvent('keydown',{key}));dispatchEvent(new KeyboardEvent('keyup',{key}))}
+function stickRest(){const b=$('#tbase');b.classList.remove('on');b.style.left='calc(84*var(--u) + env(safe-area-inset-left))';b.style.top='calc(100% - 88*var(--u))';$('#tknob').style.transform=''}
+function touchRelease(){TOUCH.mv=false;TOUCH.sid=null;TOUCH.atk=null;TOUCH.aim=null;mouse.down=false;stickRest();document.querySelectorAll('#tc .on').forEach(e=>e.classList.remove('on'))}
+/* where to face: the hand-aimed direction, else the nearest enemy in reach while attacking, else the way you walk */
+function touchAim(x,y,cur,F,ranged,reach){if(TOUCH.aim!=null)return TOUCH.aim;
+  if(F&&(mouse.down||mouse.power)){let b=null,bd=ranged?RT.arrowRange:reach+1.6;
+    for(const m of F.mons){if(m.dead)continue;const d=Math.hypot(m.x-x,m.y-y)-m.r;if(d<bd&&Math.abs(m.x-x)<15.5&&Math.abs(m.y-y)<9.5&&(lineClear(F,x,y,m.x,m.y)||(m.phase&&!ranged))){bd=d;b=m}}
+    if(b)return Math.atan2(b.y-y,b.x-x)}
+  return TOUCH.mv?Math.atan2(TOUCH.my,TOUCH.mx):cur}
+/* once per frame: show or hide the buttons and refresh their labels (the page is only touched when something changed) */
+function touchSync(){if(!TOUCH.on)return;const play=(state==='explore'||state==='town')&&!panelOpen,ex=state==='explore'&&R&&R.F;
+  let use=false;if(play){if(ex){const n=o=>o&&Math.hypot(o.x+.5-R.px,o.y+.5-R.py)<1.2;use=!!(n(R.F.down)||n(R.F.up)||n(R.F.way))}else use=!!townPick(1.1)}
+  const ck=capeOf(S.gear.back),pw=Math.ceil(Math.max(0,ex?R.pwCD:TR.pwCD)),cp=ck?Math.ceil(Math.max(0,capeCD)):-1;
+  const key=[play,!!ex,use,pw,cp,S.potions].join();if(key===TOUCH.key)return;
+  if(!play&&document.body.classList.contains('play'))touchRelease();TOUCH.key=key;document.body.classList.toggle('play',play);if(!play)return;
+  const st=(id,cls,txt)=>{const e=$(id);for(const c of['hide','off','hot'])e.classList.toggle(c,c===cls);const b=e.querySelector('b');if(b)b.textContent=txt||''};
+  st('#tuse',use?'hot':'off');st('#tpow',!ex?'hide':pw?'off':'',pw?pw+'s':'');st('#tcape',!ex||cp<0?'hide':cp?'off':'',cp>0?cp+'s':'');st('#tpot',!ex?'hide':S.potions?'':'off','x'+S.potions);
+  for(const k of['pack','recall'])$('#ttop [data-key='+k+']').classList.toggle('hide',!ex)}
+function goFull(){try{const e=document.documentElement;if(document.fullscreenElement||!e.requestFullscreen)return;
+  e.requestFullscreen({navigationUI:'hide'}).then(()=>{try{const p=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(p)p.catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}
+{const tc=$('#tc'),zone=$('#tstick'),atk=$('#tatk');stickRest();
+  addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')touchMode(true);else if(e.pointerType==='mouse'&&!COARSE)touchMode(false)},true);
+  addEventListener('keydown',e=>{if(e.isTrusted&&!COARSE)touchMode(false)},true);
+  const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch(x){}};
+  // movement stick
+  zone.addEventListener('pointerdown',e=>{if(TOUCH.sid!=null)return;TOUCH.sid=e.pointerId;cap(zone,e);const r=zone.getBoundingClientRect(),b=$('#tbase');TOUCH.sx=e.clientX;TOUCH.sy=e.clientY;b.classList.add('on');b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px'});
+  zone.addEventListener('pointermove',e=>{if(e.pointerId!==TOUCH.sid)return;const dx=e.clientX-TOUCH.sx,dy=e.clientY-TOUCH.sy,l=Math.hypot(dx,dy),m=46*TOUCH.u,k=l>m?m/l:1;
+    $('#tknob').style.transform=`translate(${dx*k}px,${dy*k}px)`;TOUCH.mv=l>9*TOUCH.u;if(TOUCH.mv){TOUCH.mx=dx/l;TOUCH.my=dy/l}});
+  const sEnd=e=>{if(e.pointerId===TOUCH.sid){TOUCH.sid=null;TOUCH.mv=false;stickRest()}};zone.addEventListener('pointerup',sEnd);zone.addEventListener('pointercancel',sEnd);
+  // attack: hold to swing, drag to aim
+  atk.addEventListener('pointerdown',e=>{if(TOUCH.atk!=null)return;TOUCH.atk=e.pointerId;TOUCH.ax=e.clientX;TOUCH.ay=e.clientY;TOUCH.aim=null;mouse.down=true;atk.classList.add('on');cap(atk,e)});
+  atk.addEventListener('pointermove',e=>{if(e.pointerId!==TOUCH.atk)return;const dx=e.clientX-TOUCH.ax,dy=e.clientY-TOUCH.ay;TOUCH.aim=Math.hypot(dx,dy)>20*TOUCH.u?Math.atan2(dy,dx):null});
+  const aEnd=e=>{if(e.pointerId===TOUCH.atk){TOUCH.atk=null;TOUCH.aim=null;mouse.down=false;atk.classList.remove('on')}};atk.addEventListener('pointerup',aEnd);atk.addEventListener('pointercancel',aEnd);
+  // the other buttons
+  const btn=(el,f)=>{el.addEventListener('pointerdown',e=>{el.classList.add('on');cap(el,e);f()});for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>el.classList.remove('on'))};
+  btn($('#tpow'),()=>{mouse.power=true});btn($('#tuse'),()=>touchKey('use'));btn($('#tpot'),()=>touchKey('potion'));
+  btn($('#tcape'),()=>{if(R&&TOUCH.mv)R.aim=Math.atan2(TOUCH.my,TOUCH.mx);touchKey('cape')}); // Shadow Step goes the way you are walking
+  // menu buttons act on release, so the tap that opens a menu can't also press something inside it
+  tc.querySelectorAll('[data-key]').forEach(el=>el.addEventListener('click',()=>touchKey(el.dataset.key)));
+  $('#tfull').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()});
+  if(!document.documentElement.requestFullscreen)$('#tfull').classList.add('hide');
+  document.addEventListener('contextmenu',e=>{if(TOUCH.on)e.preventDefault()});
+  // starting a game goes full screen and sideways where the browser allows it; the phone's Back button then works like Esc
+  addEventListener('click',e=>{if(!TOUCH.on)return;const b=e.target.closest&&e.target.closest('[data-a=new],[data-a=cont]');if(!b)return;goFull();
+    if(!TOUCH.back)try{history.pushState({abyss:1},'');TOUCH.back=true}catch(x){}},true);
+  addEventListener('popstate',()=>{if(!TOUCH.back)return;TOUCH.back=false;if(!TOUCH.on||state==='title')return;dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));dispatchEvent(new KeyboardEvent('keyup',{key:'Escape'}));
+    try{history.pushState({abyss:1},'');TOUCH.back=true}catch(x){}});
+  // switching apps or locking the phone: stop the music and let go of the controls
+  document.addEventListener('visibilitychange',()=>{if(!TOUCH.on)return;if(document.hidden){touchRelease();keys={};for(const k in MUS)if(MUS[k].el)MUS[k].el.pause();if(AC)AC.suspend().catch(()=>{})}
+    else{for(const k in MUS)MUS[k].blocked=false;if(AC&&!S.mute)AC.resume().catch(()=>{})}});
+  /* items in menus: a finger can't hover, so the first tap shows the card and its button (or a second tap) does the action */
+  for(const n of['mouseover','mouseout'])addEventListener(n,e=>{if(TOUCH.on)e.stopPropagation()},true);
+  const act=el=>{const a=el.dataset.a,i=+el.dataset.i;if(!a)return;if(a==='bsel'){const it=S.inv[i];if(it&&it.kind!=='treasure'){const g=$('#tip [data-a=equipd]');if(g)g.click()}return}TOUCH.pass=true;try{el.click()}finally{TOUCH.pass=false}};
+  const VERB={smithbuy:'BUY',buybuff:'BUY',buy:'BUY',sell:'SELL',sellgem:'SELL',buyback:'BUY BACK',swapbuff:'POUR OUT',train:'TRAIN',cequip:'EQUIP'};
+  addEventListener('click',e=>{if(!TOUCH.on||TOUCH.pass||!e.target.closest)return;const tp=$('#tip');if(!tp)return;
+    if(e.target.closest('#tip')){if(e.target.closest('[data-tap]')&&TOUCH.armed){e.stopPropagation();const el=TOUCH.armed;TOUCH.armed=null;act(el)}return}
+    const el=e.target.closest('#ui [data-tip]'),q=el&&T.tips&&T.tips[+el.dataset.tip];if(!q){tp.style.display='none';TOUCH.armed=null;return}
+    e.stopPropagation();if(TOUCH.armed===el){TOUCH.armed=null;tp.style.display='none';act(el);return}
+    TOUCH.armed=el;const a=el.dataset.a,i=el.dataset.i,it=a==='bsel'&&S.inv[+i];
+    showTip(el,tt(q[0])+(it?`<div class="tipbtns">${it.kind!=='treasure'?`<button class="btn go" data-a="equipd" data-i="${i}">EQUIP</button>`:''}<button class="btn bad" data-a="drop" data-i="${i}">DROP</button></div>`
+      :VERB[a]?`<div class="tipbtns"><button class="btn go" data-tap="1">${VERB[a]}</button></div>`:''),q[1])},true);
+  if(COARSE)touchMode(true)}
 addEventListener('resize',fit);fit();
 
 /* ================= DRAW ================= */
@@ -2077,12 +2214,13 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
   const px=R.px*TS-cx,py=R.py*TS-cy;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px,py+13,10,4,0,0,7);ctx.fill();
   if(R.hurtT>0)ctx.filter='brightness(1.6) sepia(1) saturate(5) hue-rotate(-40deg)';else if(R.invul>.45&&Math.floor(t*12)%2)ctx.globalAlpha=.4;
   if(R.phaseT>0)ctx.globalAlpha=.45+.15*Math.sin(t*12);
-  sprHero(px-16,py-20+Math.sin(R.walk)*(held('up')||held('left')||held('down')||held('right')||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight?-2:0),32,R.face<0);ctx.filter='none';ctx.globalAlpha=1;drawPlayerWeapon(px,py,t);
+  sprHero(px-16,py-20+Math.sin(R.walk)*(held('up')||held('left')||held('down')||held('right')||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||TOUCH.mv?-2:0),32,R.face<0);ctx.filter='none';ctx.globalAlpha=1;drawPlayerWeapon(px,py,t);
   if(R.chan>0){ctx.strokeStyle='#5ae6ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,20+Math.sin(t*12)*3,0,Math.PI*2*(1-R.chan/3));ctx.stroke()}
   drawCombatFx(cx,cy,t);
   // prompts
   const near=o=>o&&Math.hypot(o.x+.5-R.px,o.y+.5-R.py)<1.2;let pr='';
   if(near(F.down))pr=F.boss&&!F.bossDead?'Sealed - defeat the guardian':'[E] Descend to floor '+(R.f+1);else if(near(F.up))pr=R.f===1?'[E] Return to town':'[E] Go up to floor '+(R.f-1);else if(near(F.way))pr=F.way.used?'The fountain has run dry':'[E] Drink from the angel fountain';
+  if(TOUCH.on)pr=pr.replace('[E]','[USE]');
   if(pr&&!panelOpen){ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';ctx.fillRect(W/2-w/2,H-84,w,30);ctx.fillStyle='#ffd84a';ctx.fillText(pr,W/2,H-62);ctx.textAlign='left'}
   {const mx=pst().maxhp;if(R.hp>0&&R.hp<=mx*.25){ // low health: the screen blinks red, faster the closer you are to death
     const sev=1-R.hp/(mx*.25),rate=1+sev*.8,pulse=RM?.5:Math.pow(.5+.5*Math.sin(t*rate*Math.PI*2),2);
@@ -2109,7 +2247,7 @@ function hud(F,cx,cy,t){const ps=pst();ctx.fillStyle='rgba(14,10,24,.82)';ctx.fi
   {const rd=R.pwCD<=0;ctx.fillStyle=rd?'#ffd84a':'#9a92b8';ctx.fillText(`${curW().n}  Power: ${rd?'READY':R.pwCD.toFixed(1)+'s'}`,16,63);if(R.fz>0&&legFx()==='dagger'){ctx.fillStyle=R.fz>=FZ_MAX?'#ff4f7b':'#ff9ab8';ctx.textAlign='right';ctx.fillText(`FRENZY +${R.fz}%`,292,63);ctx.textAlign='left'}}
   {const ck=capeOf(S.gear.back);ctx.fillStyle=!ck?'#5a5070':capeCD>0?'#9a92b8':'#5ae6ff';ctx.fillText(ck?`[${kl('cape')}] ${CAPEFX[ck].n}: ${capeCD>0?Math.ceil(capeCD)+'s':'READY'}`:'No cape power',16,81);if(R.rushT>0){ctx.fillStyle='#ff5a3a';ctx.textAlign='right';ctx.fillText(`RUSH ${Math.ceil(R.rushT)}s`,292,81);ctx.textAlign='left'}}
   // no minimap: find the ladder yourself
-  ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move  LMB attack  RMB power  ${kl('use')} use  ${kl('pack')} Inventory  ${kl('char')} char  ${kl('potion')} potion  ${kl('cape')} cape  ${kl('recall')} town  ${kl('settings')} settings`,12,H-12);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-12);ctx.textAlign='left'}
+  ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';if(!TOUCH.on)ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move  LMB attack  RMB power  ${kl('use')} use  ${kl('pack')} Inventory  ${kl('char')} char  ${kl('potion')} potion  ${kl('cape')} cape  ${kl('recall')} town  ${kl('settings')} settings`,12,H-12);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-12);ctx.textAlign='left'}
   let ty=154;for(let i=toasts.length-1;i>=0;i--){const q=toasts[i];ctx.globalAlpha=clamp(q.life,0,1);ctx.font='24px VT323,monospace';ctx.fillStyle='#000';ctx.fillText(q.t,19,ty+1);ctx.fillStyle=q.c;ctx.fillText(q.t,18,ty);ty+=24;ctx.globalAlpha=1}}
 function speech(x,y,txt,col){ctx.save();ctx.font='22px VT323,monospace';const w=ctx.measureText(txt).width+16;ctx.translate(x,y);
   ctx.fillStyle='#14101c';ctx.fillRect(-w/2-2,-26,w+4,28);ctx.fillStyle='#fffbe8';ctx.fillRect(-w/2,-24,w,24);ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.lineTo(0,10);ctx.fill();
@@ -2141,7 +2279,7 @@ function townAttack(pw){const W=curW(),ranged=!!W.ranged,a=TR.aim;if(pw)TR.pwCD=
   TR.swing=W.jab?{t:0,dur:pw?.26:.22,a,reach:W.reach*(pw?1.3:1),pw,jab:true,w:W.width}:{t:0,dur:(pw?.26:.2)*(W.cd>.6?1.35:W.cd<.3?.7:1),a,reach:W.reach*(pw?1.3:1),pw,arc:W.arc};SFX.swing();if(pw)SFX.charge()}
 function townPuff(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(1,4);TR.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.25,.45),c,sz:rnd(2,4)})}}
 function updateTownCombat(dt){TR.atkCD-=dt;TR.pwCD-=dt;TR.recoil=Math.max(0,TR.recoil-dt);
-  TR.aim=Math.atan2(mouse.sy/32-TP.y,mouse.sx/32-TP.x);TP.face=Math.cos(TR.aim)>=0?1:-1;TR.face=TP.face;
+  TR.aim=TOUCH.on?touchAim(TP.x,TP.y,TR.aim,null):Math.atan2(mouse.sy/32-TP.y,mouse.sx/32-TP.x);TP.face=Math.cos(TR.aim)>=0?1:-1;TR.face=TP.face;
   if(mouse.power){mouse.power=false;if(TR.pwCD<=0)townAttack(true);else SFX.deny()}else if(mouse.down&&TR.atkCD<=0)townAttack(false);
   if(TR.swing){TR.swing.t+=dt;if(TR.swing.t>=TR.swing.dur+.08)TR.swing=null}
   for(let i=TR.proj.length-1;i>=0;i--){const p=TR.proj[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
@@ -2166,7 +2304,7 @@ function townDoor(r=1.3){let best=null,bd=r;for(const d of [...BLD,DEEPDOOR]){co
 const doorSfx=()=>{noise(.14,.08,900);tone(190,.2,'triangle',.06,120)};
 const bellSfx=()=>{tone(1568,.5,'sine',.05);tone(2093,.6,'sine',.04,null,.1)};
 function updateTown(dt){let dx=0,dy=0;
-  if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;
+  if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;if(TOUCH.mv){dx=TOUCH.mx;dy=TOUCH.my}
   if(TP.sit){if(dx||dy)standUp();else{TP.moving=false;TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);return}} // sitting on the bench: any move key stands you up
   TP.moving=!!(dx||dy);TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);
   if(TP.moving){const l=Math.hypot(dx,dy),sp=4.6*(1+gearB('ms')/100)*dt/l;if(dx&&tFree(TP.x+dx*sp,TP.y))TP.x+=dx*sp;if(dy&&tFree(TP.x,TP.y+dy*sp))TP.y+=dy*sp;TP.walk+=dt*10;TP.stepT-=dt;if(TP.stepT<=0){TP.stepT=.3;TP.alt=!TP.alt;SFX.step(TP.alt)}}
@@ -2463,7 +2601,7 @@ function drawTown(t){if(!townBg)buildTown();ctx.drawImage(townBg,0,0);
   const tp=townPick(1.3);if(tp&&!panelOpen){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';ctx.fillRect(W/2-w/2,H-84,w,30);ctx.fillStyle='#ffd84a';ctx.fillText(pr,W/2,H-62);ctx.textAlign='left'}
   if(!panelOpen){ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(0,H-46,W,46);ctx.font='22px VT323,monospace';ctx.fillStyle='#ffd84a';ctx.fillText(`TOWN OF LAST LIGHT   Bank ${fmt(S.gold)}g`,12,H-27);
     ctx.textAlign='right';ctx.fillStyle='#c8c0e0';ctx.fillText(`Gems ${gemCount(S.gems)} (${fmt(gemVal(S.gems))}g)  Pack ${S.inv.length}/${S.slots}  Potions ${S.potions}  Brews ${buffCount()}/${BUFF_MAX}`,W-12,H-27);
-    ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';ctx.textAlign='left';ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move   LMB attack   RMB power   Walk into a door (or ${kl('use')}) to go inside   ${kl('char')} char   ${kl('settings')} settings`,12,H-8);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-8);ctx.textAlign='left'}}
+    ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';ctx.textAlign='left';if(!TOUCH.on)ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move   LMB attack   RMB power   Walk into a door (or ${kl('use')}) to go inside   ${kl('char')} char   ${kl('settings')} settings`,12,H-8);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-8);ctx.textAlign='left'}}
   let ty=110;ctx.textAlign='center';for(let i=toasts.length-1;i>=0;i--){const q=toasts[i];ctx.globalAlpha=clamp(q.life,0,1);ctx.font='24px VT323,monospace';ctx.fillStyle='#000';ctx.fillText(q.t,W/2+1,ty+1);ctx.fillStyle=q.c;ctx.fillText(q.t,W/2,ty);ty+=24;ctx.globalAlpha=1}ctx.textAlign='left';
   if(TP.fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,TP.fade*3)})`;ctx.fillRect(0,0,W,H)}}
 
@@ -2556,10 +2694,13 @@ function renderShop(){sortInv();const k=T.shop,K=KEEP[k],b=BLD.find(x=>x.k===k);
   <div class="shop-main"><div class="keeper"><div class="bubble">${say}</div><img src="${keeperImg(k)}"><div class="counter">${ctr}<div class="kname">${K.n}</div></div></div><div class="wares">${body}</div></div><div id="tip"></div></div>`);panelKind='shop'}
 $('#ui').addEventListener('mouseover',e=>{const tp=$('#tip');if(!tp)return;const el=e.target.closest('[data-tip]');
   if(!el||el.dataset.tip==='-1'||!T.tips||!T.tips[+el.dataset.tip]){tp.style.display='none';tp._el=null;return}if(tp._el===el)return;
-  const[h,rc]=T.tips[+el.dataset.tip];tp._el=el;tp.innerHTML=h;tp.style.setProperty('--rc',rc);tp.style.display='block';
+  const[h,rc]=T.tips[+el.dataset.tip];showTip(el,h,rc);tone(1700,.025,'square',.012)});
+function showTip(el,h,rc){const tp=$('#tip');tp._el=el;tp.innerHTML=h;tp.style.setProperty('--rc',rc);tp.style.display='block';
   const wr=$('#wrap').getBoundingClientRect(),k=wr.width/W,er=el.getBoundingClientRect(),w=tp.offsetWidth,hh=tp.offsetHeight;
   let x=(er.left-wr.left)/k+er.width/k/2-w/2,y=(er.top-wr.top)/k-hh-10;if(y<56)y=(er.bottom-wr.top)/k+12;
-  tp.style.left=clamp(x,6,W-w-6)+'px';tp.style.top=Math.min(y,H-hh-6)+'px';tone(1700,.025,'square',.012)});
+  tp.style.left=clamp(x,6,W-w-6)+'px';tp.style.top=Math.max(6,Math.min(y,H-hh-6))+'px';
+  if(TOUCH.on){const t0=(er.top-wr.top)/k,b0=(er.bottom-wr.top)/k,l0=(er.left-wr.left)/k,r0=(er.right-wr.left)/k,ty=parseFloat(tp.style.top); // never cover the tapped item: go beside it if there is no room above or below
+    if(ty<b0&&ty+hh>t0){tp.style.left=(r0+10+w<=W-6?r0+10:Math.max(6,l0-w-10))+'px'}}}
 $('#ui').addEventListener('mouseout',e=>{const tp=$('#tip'),el=e.target.closest('[data-tip]');if(tp&&el&&!el.contains(e.relatedTarget)){tp.style.display='none';tp._el=null}});
 $('#ui').addEventListener('click',e=>{const bt=e.target.closest('[data-a]');if(!bt||bt.disabled)return;const a=bt.dataset.a;
   if(a==='leaveshop'){leaveShop();return}
@@ -2629,7 +2770,7 @@ function drawOpening(dt){OPEN.t+=dt;const t=OPEN.t;
   const bar=Math.min(1,t/.6)*56;ctx.fillStyle='#000';ctx.fillRect(0,0,W,bar);ctx.fillRect(0,H-bar,W,bar);
   const cap=t<3?'The Town of Last Light. A quiet evening, just the two of you...':t<7.1?'Then something stirs in the dark of The Abyss.':t<11.4?'The Warlock of the Abyss!':'He has taken her down into The Abyss. Go after her and bring her home.';
   ctx.font='26px VT323,monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(cap,W/2+1,H-21);ctx.fillStyle=t>=11.4?'#ff8ab0':'#fffbe8';ctx.fillText(cap,W/2,H-22);
-  ctx.font='18px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.7)';ctx.textAlign='right';ctx.fillText('Any key or click to skip',W-12,22);ctx.textAlign='left';
+  ctx.font='18px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.7)';ctx.textAlign='right';ctx.fillText(TOUCH.on?'Tap to skip':'Any key or click to skip',W-12,22);ctx.textAlign='left';
   // fade in from black, fade out at the end (or after a skip)
   if(t<.8){ctx.fillStyle=`rgba(0,0,0,${1-t/.8})`;ctx.fillRect(0,0,W,H)}
   const endAt=OPEN.end||OP_END,f=(t-endAt)/.6;if(f>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,f)})`;ctx.fillRect(0,0,W,H)}
@@ -2664,7 +2805,7 @@ function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.m
   else drawTown(t);
   if(state==='opening')drawOpening(dt);
   if(state!=='town')drawBagsFull(dt);else BAGF=0;
-  syncMusic(dt);drawPerf();perfWork=performance.now()-T0;
+  syncMusic(dt);touchSync();drawPerf();perfWork=performance.now()-T0;
   requestAnimationFrame(frame)}
 function init(){load();if(S.refundNote){toast('Rings, necklaces and shoulders are gone: sold for '+fmt(S.refundNote)+'g','#ffd84a');delete S.refundNote;save()}titleUI();requestAnimationFrame(frame)}
 window.DBG={CAT:()=>CAT,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal};
