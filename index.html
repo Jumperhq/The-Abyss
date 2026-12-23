@@ -170,7 +170,7 @@ canvas{display:block;width:960px;height:576px;image-rendering:pixelated;backgrou
 @keyframes kBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---- phone and tablet: touch controls (only shown once the game is in touch mode) ---- */
-@media (pointer:coarse){:root{color-scheme:dark}} /* stops Samsung Internet's dark mode from recolouring the game */
+@media (any-pointer:coarse){:root{color-scheme:dark}} /* stops Samsung Internet's dark mode from recolouring the game */
 #tc{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;--u:1px;font-family:'Press Start 2P',monospace;color:#fff}
 body.touch,body.touch *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body.touch{overscroll-behavior:none;touch-action:none;position:fixed;inset:0}
@@ -194,11 +194,11 @@ body.touch.play #tc{display:block}
 #tuse{--c:#7be08a;width:calc(64*var(--u));height:calc(64*var(--u));right:calc(14*var(--u) + env(safe-area-inset-right));bottom:calc(186*var(--u));font-size:calc(10*var(--u))!important}
 #ttop{position:absolute;right:calc(8*var(--u) + env(safe-area-inset-right));top:calc(8*var(--u));display:flex;gap:calc(6*var(--u))}
 #tc #ttop .tb{position:static;border-radius:calc(8*var(--u));width:calc(46*var(--u));height:calc(40*var(--u));border-width:2px}
-#thint{display:none;position:absolute;left:0;right:0;text-align:center;font-family:'VT323',monospace;font-size:18px;color:#ffd84a}
-body.portrait #ttop{top:calc(var(--gh) + 10px);right:0;left:0;justify-content:center}
-body.portrait #thint{display:block;top:calc(var(--gh) + 60px)}
-body.portrait #tstick{top:calc(var(--gh) + 90px);width:50%}
-body.portrait #tatk{bottom:40px}body.portrait #tpow{bottom:34px}body.portrait #tcape{bottom:106px}body.portrait #tpot{bottom:142px}body.portrait #tuse{bottom:210px}
+#thint{display:none;position:absolute;left:0;right:0;text-align:center;font-family:'VT323',monospace;font-size:calc(18*var(--u));color:#ffd84a}
+body.portrait #ttop{top:calc(var(--gh) + 10*var(--u));right:0;left:0;justify-content:center}
+body.portrait #thint{display:block;top:calc(var(--gh) + 60*var(--u))}
+body.portrait #tstick{top:calc(var(--gh) + 90*var(--u));width:50%}
+body.portrait #tatk{bottom:calc(40*var(--u))}body.portrait #tpow{bottom:calc(34*var(--u))}body.portrait #tcape{bottom:calc(106*var(--u))}body.portrait #tpot{bottom:calc(142*var(--u))}body.portrait #tuse{bottom:calc(210*var(--u))}
 /* bigger text and tap targets inside the menus */
 body.touch .btn{font-size:13px;padding:13px 14px;margin:4px}
 body.touch .pnl{max-height:560px;touch-action:pan-y;overscroll-behavior:contain;font-size:24px}
@@ -2018,12 +2018,15 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 function fit(){const k=Math.min(innerWidth/W,innerHeight/H),w=$('#wrap').style,port=TOUCH.on&&innerHeight>innerWidth;
   document.body.classList.toggle('portrait',port);w.top=port?'0':'';w.transformOrigin=port?'top center':'';
   w.transform=port?`translate(-50%,24px) scale(${k})`:`translate(-50%,-50%) scale(${k})`; // upright phone: picture on top, controls below
-  TOUCH.u=clamp(Math.min(innerWidth,innerHeight)/360,.7,1.5);const tc=$('#tc').style;tc.setProperty('--u',TOUCH.u+'px');tc.setProperty('--gh',(port?24+H*k:0)+'px')}
+  TOUCH.u=clamp(Math.min(innerWidth,innerHeight)/360,.7,PHONE?3:1.5);const tc=$('#tc').style;tc.setProperty('--u',TOUCH.u+'px');tc.setProperty('--gh',(port?24+H*k:0)+'px')}
 /* ================= TOUCH CONTROLS (phones and tablets) ================= */
 /* Left thumb: a stick that appears wherever you touch. Right thumb: hold ATTACK to hit the nearest enemy, or hold it and
    drag to aim by hand. The other buttons press the matching key, so they go through the same code as the keyboard.
    Touch mode starts by itself on a phone; a real key press or mouse click on a PC with a touch screen switches it off. */
-const COARSE=matchMedia('(pointer: coarse)').matches;
+/* Some Samsung phones (S Pen models above all) say their main pointer is a mouse, and "Desktop site" hides that it is a phone,
+   so also look at the touch screen and the kind of device. */
+const PHONE=navigator.maxTouchPoints>0&&(/Android|iPhone|iPad/i.test(navigator.userAgent)||/Android|Linux (arm|aarch)/i.test(navigator.platform||''));
+const COARSE=PHONE||matchMedia('(pointer: coarse)').matches;
 const TOUCH={on:false,mv:false,mx:0,my:0,atk:null,aim:null,pass:false,armed:null,key:'',back:false,
   L:{up:'STICK',left:'',down:'',right:'',use:'USE',pack:'BAG',char:'HERO',potion:'POTION',recall:'TOWN',cape:'CAPE',mute:'MENU',settings:'MENU'}};
 /* menu and tooltip wording for fingers instead of a mouse */
@@ -2778,7 +2781,7 @@ function drawOpening(dt){OPEN.t+=dt;const t=OPEN.t;
 /* ================= MAIN ================= */
 function titleUI(){const has=(()=>{try{return!!localStorage.getItem(SAVEKEY)}catch(e){return false}})();
   ui(`<div class="pnl" style="width:640px"><h1>THE ABYSS</h1><div class="center"><span style="color:#ff8ab0">The Warlock of the Abyss has stolen your love and carried her down into the dark.<br>Somewhere below floor 100 she is waiting for you. Fight your way down and bring her home.</span><br><br>A dungeon of 101 floors. Each floor is harder than the last, but the loot gets better.<br>Go deeper for glory, or return to town and cash out before it is too late.<br><br><span class="red">Die and you lose 80% of your backpack and carried gold.</span> Equipped gear is safe.</div>
-  <div class="center" style="margin-top:12px">${has?'<button class="btn go" data-a="cont">CONTINUE</button>':''}<button class="btn ${has?'':'go'}" data-a="new">NEW GAME</button><button class="btn" data-a="settings">SETTINGS</button></div></div>`)}
+  <div class="center" style="margin-top:12px">${has?'<button class="btn go" data-a="cont">CONTINUE</button>':''}<button class="btn ${has?'':'go'}" data-a="new">NEW GAME</button><button class="btn" data-a="settings">SETTINGS</button></div>${TOUCH.on?'<div class="center grn" style="margin-top:8px">Touch controls are on. Turn your phone sideways to play.</div>':''}</div>`)}
 /* big 'Bags Full!' pop-up in the middle of the screen */
 let BAGF=0;function bagsFull(){BAGF=2.2}
 function drawBagsFull(dt){if(BAGF<=0)return;BAGF-=dt;const age=2.2-BAGF,k=clamp(age/.25,0,1),a=clamp(BAGF/.4,0,1);
