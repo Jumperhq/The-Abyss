@@ -2032,7 +2032,7 @@ $('#ui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    case'charclose':closeChar();break;
    case'buy':SFX.buy();if(k==='pot'&&S.gold>=potCost()){S.gold-=potCost();S.potions++}if(k==='scr'&&S.gold>=scrCost()){S.gold-=scrCost();S.scrolls++}if(k==='slot'&&S.gold>=slotCost()&&S.slots<SLOT_MAX){S.gold-=slotCost();S.slots=SLOT_MAX}save();townUI();break;
    case'train':if(S.gold>=upCost(k)){SFX.train();S.gold-=upCost(k);S.up[k]++;save();townUI()}break;
-   case'descend':{SFX.stairs(true);clearUI();newRun(+b.dataset.f);state='explore';toast('Floor '+R.f+' - '+BIO[R.F.b].n,'#ffd84a');break}
+   case'descend':enterDungeon(+b.dataset.f);break;
    case'totown':SFX.town();toTown();break;
    case'close':clearUI();break;
    case'rest':SFX.heal();R.hp=pst().maxhp;R.poison=null;toast('Fully rested.','#7be08a');clearUI();break;
@@ -2795,9 +2795,9 @@ $('#ui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 /* ================= OPENING CUTSCENE ================= */
 /* Plays once when a new game starts: a quiet evening by the fountain, the Warlock steps out of The Abyss, knocks the
    hero aside, throws her over his shoulder and carries her back down into the dark. Any key or click skips it. */
-const OPEN={t:0,end:0,sfx:{}};
+const OPEN={t:0,end:0,sfx:{},dive:false}; // dive: a save with no runs yet follows her straight onto floor 1, older saves wake up in town
 const OP_END=13.5;
-function startOpening(){clearUI();R=null;B=null;state='opening';OPEN.t=0;OPEN.end=0;OPEN.sfx={}}
+function startOpening(){clearUI();R=null;B=null;state='opening';OPEN.t=0;OPEN.end=0;OPEN.sfx={};OPEN.dive=!S.runs}
 function openingSkip(){if(state!=='opening')return;if(OPEN.t<.4)return;if(!OPEN.end)OPEN.end=OPEN.t}
 function opOnce(k,f){if(!OPEN.sfx[k]){OPEN.sfx[k]=1;f()}}
 const opLerp=(a,b,k)=>a+(b-a)*k,opEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
@@ -2812,13 +2812,15 @@ function opPos(t){const D=OPP.door,G=OPP.grab;let w=null,wHer=false,wA=0,wS=1,gi
   if(t>=7.5&&w){const k=opEase(clamp((t-7.5)/2.8,0,1));w={x:opLerp(G.x,D.x,k),y:opLerp(G.y,D.y,k),walk:t<10.3}}
   if(t>=10.3)wS=Math.max(0,1-(t-10.3)/1);
   if(t>=10.3&&hero.down===0){const k=opEase(clamp((t-10.3)/1.6,0,1));hero.x=opLerp(OPP.hero.x+1.4,15.4,k);hero.y=opLerp(OPP.hero.y+.5,5.2,k);hero.run=k>0&&k<1}
+  // 11.9-13.1 a new hero runs on after her, through the doorway and down into the dark
+  if(OPEN.dive&&t>=11.9){const k=clamp((t-11.9)/1.2,0,1);hero.x=opLerp(15.4,D.x,k);hero.y=opLerp(5.2,D.y,k);hero.run=k<1;hero.show=1-clamp((k-.6)/.4,0,1)}
   return{w,wHer,wA,wS,girl,hero}}
 function opActors(L,t){const P=opPos(OPEN.t),it=OPEN.t;
   const shadow=(x,y,r)=>{ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+13,r,4,0,0,7);ctx.fill()};
   if(P.girl.show)L.push([P.girl.y+.3,()=>{const x=P.girl.x*32,y=P.girl.y*32,scared=it>3.2;shadow(x,y,9);spr(sprLove,x-16,y-20+(scared?Math.sin(it*30)*1:Math.sin(it*4)*1.5),32,it>3.2?false:false);
     if(it<2.8)for(let i=0;i<2;i++){const k=(it*.6+i/2)%1,hx=(P.girl.x+P.hero.x)/2*32+Math.sin(it*2+i*2)*8,hy=y-26-k*26;ctx.globalAlpha=1-k;ctx.fillStyle='#ff5a8a';ctx.fillRect(hx-3,hy,3,3);ctx.fillRect(hx+1,hy,3,3);ctx.fillRect(hx-3,hy+2,7,3);ctx.fillRect(hx-1,hy+5,3,2);ctx.globalAlpha=1}
     if(it>4.2&&it<7.1)speech(x-10,y-26,'Eek!')}]);
-  L.push([P.hero.y+.3,()=>{const h=P.hero,x=h.x*32,y=h.y*32;shadow(x,y,10);ctx.save();ctx.translate(x,y+10);ctx.rotate(h.down*Math.PI/2);
+  L.push([P.hero.y+.3,()=>{const h=P.hero,x=h.x*32,y=h.y*32;ctx.save();ctx.globalAlpha=h.show??1;shadow(x,y,10);ctx.translate(x,y+10);ctx.rotate(h.down*Math.PI/2);
     sprHero(-16,-30+(h.run?Math.sin(it*18)*-2:0),32,h.run?false:true);ctx.restore();
     if(h.down>.9&&it>6.6&&it<9.6){ctx.font='18px VT323,monospace';ctx.fillStyle='#fffbe8';for(let i=0;i<3;i++){const a=it*4+i*2.1;ctx.fillText('*',x+Math.cos(a)*14-3,y-6+Math.sin(a)*5)}}
     if(it>9.9&&it<12.4)speech(x,y-26,it<11?'NO!':'I\'m coming for you!')}]);
@@ -2848,7 +2850,10 @@ function drawOpening(dt){OPEN.t+=dt;const t=OPEN.t;
   // fade in from black, fade out at the end (or after a skip)
   if(t<.8){ctx.fillStyle=`rgba(0,0,0,${1-t/.8})`;ctx.fillRect(0,0,W,H)}
   const endAt=OPEN.end||OP_END,f=(t-endAt)/.6;if(f>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,f)})`;ctx.fillRect(0,0,W,H)}
-  if(f>=1){S.introSeen=1;toTown()}}
+  if(f>=1){S.introSeen=1;if(OPEN.dive)startDive();else toTown()}}
+/* a new game goes from the cutscene straight into the dungeon, the town comes later */
+function enterDungeon(f){SFX.stairs(true);clearUI();newRun(f);state='explore';toast('Floor '+R.f+' - '+BIO[R.F.b].n,'#ffd84a')}
+function startDive(){enterDungeon(1);save()}
 /* ================= MAIN ================= */
 function titleUI(){const has=(()=>{try{return!!localStorage.getItem(SAVEKEY)}catch(e){return false}})();
   ui(`<div class="pnl" style="width:640px"><h1>THE ABYSS</h1><div class="center"><span style="color:#ff8ab0">The Warlock of the Abyss has stolen your love and carried her down into the dark.<br>Somewhere below floor 100 she is waiting for you. Fight your way down and bring her home.</span><br><br>A dungeon of 101 floors. Each floor is harder than the last, but the loot gets better.<br>Go deeper for glory, or return to town and cash out before it is too late.<br><br><span class="red">Die and you lose 80% of your backpack and carried gold.</span> Equipped gear is safe.</div>
