@@ -343,13 +343,13 @@ function tiles(b){if(tileCache[b])return tileCache[b];const B=BIO[b];const t={fl
 /* Each biome gets its own look: natural biomes drop the carpet and get their own ground, the Elven Forest grows
    trees where the walls would be, the Mushroom Grotto is mossy rock and giant fungi, and every biome scatters props. */
 const THEME={'Rat Sewers':{dec:['rubble','bones']},
-  'Mushroom Grotto':{key:'mush',natural:1,dens:.2,dec:['shroom','shroom','shroomC','moss','moss','moss','glow']},
+  'Mushroom Grotto':{key:'mush',natural:1,dens:.09,dim:.5,dec:['shroom','shroomC','moss','moss','glow']},
   'Goblin Warrens':{dec:['rubble','bones','rubble']},
-  'Elven Forest':{key:'forest',natural:1,dens:.22,dec:['grass','grass','grass','flower','flower2','bush','leaf']},
+  'Elven Forest':{key:'forest',natural:1,dens:.1,dim:.5,dec:['grass','grass','grass','flower','flower2','bush','leaf']},
   'Undead Crypt':{dec:['bones','skull','candle','bones']},
-  'Frozen Tundra':{key:'ice',natural:1,dec:['drift','drift','rock','twig','prints']},
+  'Frozen Tundra':{key:'ice',natural:1,dens:.06,dim:.38,dec:['drift','drift','rock','twig','prints']},
   'Drowned Ruins':{dec:['rubble','coral','coral']},
-  'Troll Bog':{key:'bog',natural:1,dens:.16,dec:['reeds','moss','reeds']},
+  'Troll Bog':{key:'bog',natural:1,dens:.08,dim:.5,dec:['reeds','moss','reeds']},
   'Spider Nest':{natural:1,dec:['web','web','egg','bones']},
   'Orc Stronghold':{dec:['rubble','bones']},
   'Ember Forge':{dec:['ember','ember','coal']},
@@ -363,8 +363,7 @@ function blob(x,cx,cy,r,col){x.fillStyle=col;for(let y=Math.floor(cy-r);y<=cy+r;
 function themeTiles(b,t){const B=BIO[b],T=thm(b),k=T.key;t.natural=!!T.natural;
   const mk=f=>pcanvas(f);
   if(k==='forest'){
-    t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(91+v*13);R_(x,'#2f5a2a',0,0,16,16);for(let i=0;i<22;i++)R_(x,r()<.5?'#3a6c30':'#28502a',Math.floor(r()*16),Math.floor(r()*16),1,1+(r()<.5?1:0));
-      for(let i=0;i<5;i++){const a=Math.floor(r()*15),c=Math.floor(r()*14);R_(x,'#4f8a3c',a,c,1,2);R_(x,'#4f8a3c',a+1,c+1,1,1)}}));
+    t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(91+v*13);R_(x,'#24451f',0,0,16,16);for(let i=0;i<7;i++)R_(x,'#294c24',Math.floor(r()*16),Math.floor(r()*15),1,2);if(v){const a=2+Math.floor(r()*11),c=2+Math.floor(r()*11);R_(x,'#305729',a,c,1,2);R_(x,'#305729',a+2,c+1,1,1)}}));
     const canopy=(v,dark)=>mk(x=>{const r=seeded(7+v*29+(dark?5:0)),sh=d=>dark?shade(d,-28):d;R_(x,sh('#16301a'),0,0,16,16);
       for(let i=0;i<5;i++){const cx=r()*16,cy=r()*16,rr=3+r()*3;blob(x,cx,cy+1,rr,sh('#1f4420'));blob(x,cx,cy,rr,sh('#2c5e26'));blob(x,cx-.8,cy-.8,rr*.65,sh('#3a7a30'));blob(x,cx-1.5,cy-1.5,rr*.3,sh('#5aa04a'))}});
     t.wallV=[0,1,2].map(v=>canopy(v));t.deep=[0,1,2].map(v=>canopy(v,1));
@@ -372,8 +371,8 @@ function themeTiles(b,t){const B=BIO[b],T=thm(b),k=T.key;t.natural=!!T.natural;
       const tx=v?9:5;R_(x,'#14101c',tx-1,6,6,10);R_(x,'#5a3a1e',tx,6,4,10);R_(x,'#7a5230',tx,6,1,10);R_(x,'#3e2814',tx+3,6,1,10);R_(x,'#5a3a1e',tx-1,14,1,2);R_(x,'#5a3a1e',tx+4,14,1,2);
       for(let i=0;i<4;i++){const cx=r()*16,rr=3+r()*2;blob(x,cx,2,rr,'#1f4420');blob(x,cx,1.5,rr*.8,'#2c5e26');blob(x,cx-.6,1,rr*.4,'#3a7a30')}}))}
   if(k==='mush'){
-    t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(33+v*11);R_(x,'#30283e',0,0,16,16);for(let i=0;i<16;i++)R_(x,'#3a3048',Math.floor(r()*16),Math.floor(r()*16),2,1);
-      for(let i=0;i<2+v;i++)blob(x,r()*16,r()*16,1.5+r()*2,'#3a5a36');for(let i=0;i<3;i++)R_(x,'#5a8a48',Math.floor(r()*16),Math.floor(r()*16),1,1);R_(x,B.c,Math.floor(r()*16),Math.floor(r()*16),1,1)}));
+    // the floor stays quiet (close shades, no bright specks) so monsters, loot and walls are what you notice
+    t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(33+v*11);R_(x,'#262032',0,0,16,16);for(let i=0;i<5;i++)R_(x,'#2a2437',Math.floor(r()*14),Math.floor(r()*16),3,1);if(v)blob(x,4+r()*8,4+r()*8,2+r()*1.5,'#283229')}));
     const rock=v=>mk(x=>{const r=seeded(61+v*7);R_(x,shade(B.wl[0],-6),0,0,16,16);for(let i=0;i<10;i++)R_(x,shade(B.wl[0],8),Math.floor(r()*15),Math.floor(r()*15),2,2);
       for(let i=0;i<3;i++)blob(x,r()*16,r()*16,2+r()*2,'#3f6a3a');for(let i=0;i<5;i++)R_(x,'#5a8a48',Math.floor(r()*16),Math.floor(r()*16),1,1);
       if(v===2)toad(x,8,14,8)});
@@ -382,8 +381,8 @@ function themeTiles(b,t){const B=BIO[b],T=thm(b),k=T.key;t.natural=!!T.natural;
       R_(x,shade(B.wl[1],-20),0,6,16,10);for(let i=0;i<6;i++){const a=Math.floor(r()*16);R_(x,'#3f6a3a',a,6,1,2+Math.floor(r()*4))}
       R_(x,'rgba(255,255,255,.18)',0,5,16,1);
       if(v){R_(x,'#e8d8c8',3,12,1,3);R_(x,'#e8d8c8',11,11,1,4);blob(x,3.5,11.5,2,'#5ae6ff');blob(x,11.5,10.5,2.5,'#5ae6ff');R_(x,'#d8ffff',3,10,1,1);R_(x,'#d8ffff',11,9,1,1)}}))}
-  if(k==='ice'){t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(81+v);R_(x,'#26394e',0,0,16,16);for(let i=0;i<3;i++)blob(x,r()*16,r()*16,2+r()*3,'#33506a');for(let i=0;i<4;i++)R_(x,'#8ab0cc',Math.floor(r()*16),Math.floor(r()*16),1,1)}))}
-  if(k==='bog'){t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(41+v*3);R_(x,'#2e3424',0,0,16,16);for(let i=0;i<3;i++)blob(x,r()*16,r()*16,2+r()*2,'#3c5030');for(let i=0;i<6;i++)R_(x,'#566e3a',Math.floor(r()*16),Math.floor(r()*16),1,1);if(v===2)blob(x,8,9,3,'#25402e')}))}
+  if(k==='ice'){t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(81+v);R_(x,'#1f3042',0,0,16,16);if(v)blob(x,4+r()*8,4+r()*8,2+r()*2,'#233649');for(let i=0;i<2;i++)R_(x,'#2a4056',Math.floor(r()*13),Math.floor(r()*16),3,1)}))}
+  if(k==='bog'){t.floor=[0,1,2].map(v=>mk(x=>{const r=seeded(41+v*3);R_(x,'#23281d',0,0,16,16);if(v)blob(x,4+r()*8,4+r()*8,2+r()*2,'#283020');for(let i=0;i<3;i++)R_(x,'#2d3524',Math.floor(r()*14),Math.floor(r()*16),2,1)}))}
   return t}
 /* props drawn on top of the floor (purely decorative, nothing blocks) */
 const decCache={};
@@ -2186,7 +2185,9 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     else if(T_.deep)g.drawImage(T_.deep[(x*7+y*13)%T_.deep.length],sx,sy,TS,TS);
     }
   ctx.drawImage(FLAYER.c,Math.round(-cx),Math.round(-cy))}
+  ctx.globalAlpha=thm(F.b).dim||1; // faded props can't be mistaken for monsters or loot
   for(const d of floorDecor(F)){const sx=d.x*TS-cx+d.ox,sy=d.y*TS-cy+d.oy;if(sx<-TS||sy<-TS||sx>W||sy>H)continue;ctx.drawImage(decSpr(d.k,F.b),Math.round(sx),Math.round(sy),TS,TS)}
+  ctx.globalAlpha=1;
   const vis=(x,y)=>F.vis[Math.floor(y)*MW+Math.floor(x)];
   const ob=(o,s,sz=TS)=>{if(F.ex[o.y*MW+o.x]){const sx=o.x*TS-cx,sy=o.y*TS-cy;ctx.drawImage(s,sx,sy,sz,sz)}};
   if(F.down&&F.ex[F.down.y*MW+F.down.x])drawLadderDown(F.down.x*TS-cx+16,F.down.y*TS-cy+16,t,F.boss&&!F.bossDead);ob(F.up,R.f===1?sprStairsUp:sprStairsUp);if(F.way&&F.ex[F.way.y*MW+F.way.x])drawAngelFountain(F.way.x*TS-cx+16,F.way.y*TS-cy+30,t,F.way.used);
