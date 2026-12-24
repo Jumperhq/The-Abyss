@@ -811,7 +811,8 @@ const CAPEFX={gale:{n:'Gale Burst',d:'blasts foes within 2 tiles back 5 tiles; s
   heal:{n:'Second Wind',d:'heal 40% of max HP and cure poison'},
   storm:{n:'Thunder Call',d:'lightning strikes the 5 nearest foes for heavy damage'},
   rush:{n:'Adrenaline Rush',d:'double attack speed for 10s'},
-  phase:{n:'Wraith Walk',d:'walk through walls for 3s'}};
+  phase:{n:'Wraith Walk',d:'walk through walls for 3s'},
+  force:{n:'Force Wave',d:'hurls every foe within 2 tiles back until they hit a wall, for heavy damage and a 1s stun'}};
 const CAPE_KEYS=Object.keys(CAPEFX),CAPE_CD=60,capeCDOf=k=>Math.round((CAPEFX[k].cd||CAPE_CD)*.75*.8*10)/10; // -25%, then another -20% // cape cooldowns -25%
 let capeCD=0;
 const capeOf=it=>it&&it.kind==='back'?(CAPEFX[it.cfx]?it.cfx:CAPE_KEYS[Math.abs(it.id|0)%6]):null;
@@ -821,6 +822,11 @@ function useCape(){const it=S.gear&&S.gear.back,k=capeOf(it);if(!k){SFX.deny();t
   ft(R.px,R.py-1.1,CAPEFX[k].n.toUpperCase()+'!','#5ae6ff',true);
   if(k==='gale'){R.rings.push({x:R.px,y:R.py,r:.2,max:2.4,l:.35,c:'#e8f4ff'});noise(.5,.3,2500);tone(300,.4,'sawtooth',.06,90);burst(R.px,R.py,'#e8f4ff',24,7);
     for(const m of live){const dx=m.x-R.px,dy=m.y-R.py,d=Math.hypot(dx,dy);if(d>2+m.r)continue;const l=d||1;m.kb={vx:d?dx/l:Math.cos(R.aim),vy:d?dy/l:Math.sin(R.aim),left:m.e.boss?1.5:5};m.wind=0;m.chase=true;m.aggro=6}}
+  if(k==='force'){R.rings.push({x:R.px,y:R.py,r:.2,max:2,l:.35,c:'#ffb84a'},{x:R.px,y:R.py,r:.1,max:1.4,l:.45,c:'#fff0c8'});noise(.6,.4,900);tone(140,.5,'sawtooth',.1,45);burst(R.px,R.py,'#ffb84a',30,8);R.shake=Math.max(R.shake||0,.2);let n=0;
+    for(const m of live){const dx=m.x-R.px,dy=m.y-R.py,d=Math.hypot(dx,dy);if(d>2+m.r)continue;n++;
+      m.leap=m.lunge=m.roll=null;m.rollWind=0;m.lungeT=0;m.spin=0;m.crouch=0; // the shove interrupts pounces and rolls, so they can't snap back afterwards
+      m.kb={vx:d?dx/d:Math.cos(R.aim),vy:d?dy/d:Math.sin(R.aim),far:1,t:4,dmg:dmg(m,2)};m.wind=0;m.chase=true;m.aggro=6}
+    if(!n)toast('No foes in range...','#9a92b8')}
   if(k==='fire'){R.orbit={t:10,a:0};tone(180,.6,'sawtooth',.07,520);noise(.4,.15,1500)}
   if(k==='frost'){R.rings.push({x:R.px,y:R.py,r:.2,max:3.5,l:.45,c:'#9ae6ff'});tone(1800,.5,'sine',.06,400);noise(.4,.15,6000);burst(R.px,R.py,'#9ae6ff',30,7);
     for(const m of live){if(Math.hypot(m.x-R.px,m.y-R.py)>3.5+m.r)continue;m.stun=Math.max(m.stun||0,m.e.boss?1.5:3);m.wind=0;m.chill=6;sideHit(m,dmg(m,.5),'#9ae6ff')}}
@@ -836,8 +842,12 @@ function useCape(){const it=S.gear&&S.gear.back,k=capeOf(it);if(!k){SFX.deny();t
 function unstick(F){if(boxFree(F,R.px,R.py,PHX,.26))return;const tx=Math.floor(R.px),ty=Math.floor(R.py);let best=null,bd=1e9; // Wraith Walk ended inside a wall: step out to the nearest open tile
   for(let y=ty-12;y<=ty+12;y++)for(let x=tx-12;x<=tx+12;x++){if(x<1||y<1||x>=MW-1||y>=MH-1)continue;const cx=x+.5,cy=y+.5,d=(cx-R.px)**2+(cy-R.py)**2;if(d<bd&&boxFree(F,cx,cy,PHX,.26)){bd=d;best=[cx,cy]}}
   if(!best)best=[R.F.up.x+.5,R.F.up.y+.5];R.px=best[0];R.py=best[1];burst(R.px,R.py,'#b8a8ff',14,3);reveal(true)}
+function forceFly(F,m,dt){const k=m.kb;let left=20*dt;m.stun=Math.max(m.stun||0,.15);k.t-=dt; // Force Wave: no distance limit, small steps so nobody skips a wall. Glancing walls are slid along, anything steeper is a slam
+  while(left>1e-6){const st=Math.min(left,.1),ox=m.x,oy=m.y;left-=st;tryMove(F,m,k.vx*st,k.vy*st,.2);
+    if(k.t<=0||Math.hypot(ox+k.vx*st-m.x,oy+k.vy*st-m.y)>st*.5){m.kb=m.leap=null;m.stun=Math.max(m.stun,1);ft(m.x,m.y-m.r-.8,'SLAM!','#ffd84a');burst(m.x,m.y,'#c8c0b0',14,4);noise(.15,.2,600);R.shake=Math.max(R.shake||0,.12);sideHit(m,k.dmg,'#ffb84a');return}}
+  if(!RM||Math.random()<.4)burst(m.x,m.y,'#ffe0a0',1,1)}
 function updateCape(F,dt){capeCD=Math.max(0,capeCD-dt);if(R.phaseT>0){R.phaseT-=dt;if(R.phaseT<=0){R.phaseT=0;unstick(F)}}if(R.rushT>0){R.rushT-=dt;if(!RM&&Math.random()<.3)burst(R.px,R.py+.2,'#ff5a3a',1,1.5)}
-  for(const m of F.mons){if(m.dead||!m.kb)continue;const st=Math.min(m.kb.left,18*dt);const ox=m.x,oy=m.y;tryMove(F,m,m.kb.vx*st,m.kb.vy*st,.2);m.kb.left-=st;m.stun=Math.max(m.stun||0,.15);
+  for(const m of F.mons){if(m.dead||!m.kb)continue;if(m.kb.far){forceFly(F,m,dt);continue}const st=Math.min(m.kb.left,18*dt);const ox=m.x,oy=m.y;tryMove(F,m,m.kb.vx*st,m.kb.vy*st,.2);m.kb.left-=st;m.stun=Math.max(m.stun||0,.15);
     if(Math.hypot(m.x-ox,m.y-oy)<st*.5){m.kb=null;m.stun=Math.max(m.stun,1);ft(m.x,m.y-m.r-.5,'SLAM!','#ffd84a');burst(m.x,m.y,'#c8c0b0',10,3);noise(.12,.15,700);continue}
     if(Math.random()<.5)burst(m.x,m.y,'#e8f4ff',1,1);if(m.kb.left<=0)m.kb=null}
   const O=R.orbit;if(O){O.t-=dt;O.a+=dt*4.5;if(O.t<=0){R.orbit=null;return}const ps=pst();
