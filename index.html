@@ -262,6 +262,7 @@ ghost2:{n:'Ghost',hp:.7,atk:1.05,beh:'drain',spd:2,rows:["........","........","
 troll:{n:'Troll',hp:1.7,atk:1.05,beh:'heavy',pal:{x:'#6a8a7a',z:'#4a6a5a'},rows:["........","....oooo","...oxxxx","...oxexx","...oxxxx","...ozwzz","..ooxxxx",".oxxoxxx",".oxooxxx","oxxoxxzx","oxxoxxxx","ozzonnnn","oxo.oxxx","....oxxo","...oxxo.","...ooo.."]},
 boulder:{n:'Boulder',hp:1.5,atk:1.3,beh:'basic',spd:1.4,pal:{a:'#8a8070',b:'#5a5248',c:'#b8ad98'},rows:["........","........","........",".....ooo","...oocaa","..ocacaa","..occaaa",".oaaaaaa",".oaaeaab",".oaaaaab",".oabaaab",".oaaaabb","..oabbbb","..oobbbb","....oooo","........"]},
 necro:{n:'Necromancer',hp:.85,atk:.9,beh:'basic',spd:2,pal:{x:'#4a2a6a',z:'#2a1640',w:'#e8e4d0',e:'#40ff80'},rows:["........",".....ooo","....oxxx","...oxxxx","...oxzzw","...oxwew","...oxwww","...ozwkw","..oxxzzz",".oxxxxxx",".oxzxxxx","oxxzxxxx","oxxzxxzx",".oxzxxzx",".ooooooo","........"]},
+bomber:{n:'Goblin Bomber',hp:.9,atk:1.1,beh:'basic',spd:4.2,pal:{a:'#7cc04a',b:'#4c8030',e:'#ffe040',x:'#8a5a34',z:'#5e3a20'},rows:["........","....oooo","...orrrr","o.oorrrr","oaoooooo","oaaaeeaa",".ooaekaa","...oaaaa","...obwbb","....oooo","..ooxxxx",".oaoxxzy",".oaoxxzx","..oozzzz","...oaao.","...oooo."]},
 knight:{n:'Knight',hp:1.4,atk:1.1,beh:'basic',spd:2,rows:["......oo","......oa","....oooo","...ogggg","...ogddd","...ogekk","...ogggg","..oooooo",".ogoaaaa",".ogoaaay",".ogoaaaa",".odoaaaa","..oonnnn","...oggo.","...oddo.","..oooo.."]}
 };
 const PLAYER_ROWS=["......oo",".....occ","....occc","....obbb","....osks","....osss",".....oss","....oaaa","...oaaaa","...oaacc","...oaaaa","...obbbb","....oaaa","....oaoo","....obbo","....oooo"];
@@ -298,7 +299,7 @@ const BIO=[
 ];
 const ABYSS=BIO.length-1;
 /* every regular monster type (floor 101 has them all) */
-const MOB_SHAPES=[...new Set(BIO.flatMap(B=>B.sh).concat(['banshee','necro']))];
+const MOB_SHAPES=[...new Set(BIO.flatMap(B=>B.sh).concat(['banshee','necro','bomber']))];
 function pickBiome(f,prev){if(f>=101)return ABYSS;if(isBossF(f))return BOSS_BIO[bossIdx(f)];
   const pool=BIO.map((B,i)=>i).filter(i=>BIO[i].min<=f&&(BIO[i].max||100)>=f&&i!==prev&&i!==ABYSS);return pick(pool)}
 const biomeOf=f=>{if(R){R.bio=R.bio||{};if(R.bio[f]==null)R.bio[f]=pickBiome(f,R.bio[f-1]);return R.bio[f]}return pickBiome(f,-1)};
@@ -688,8 +689,8 @@ function genFloor(f){
 
 /* spiders spawn 10% less often: a spider roll is re-rolled to another monster of the area 10% of the time */
 const SPIDER_CUT=.1;
-/* banshees haunt floor 50 and deeper, necromancers floor 20 and deeper (8% of spawns) */
-const rollShape=(f,sh)=>f>=50&&Math.random()<.2?'banshee':f>=20&&Math.random()<.08?'necro':pickShape(sh);
+/* banshees haunt floor 50 and deeper, necromancers floor 20 and deeper (8% of spawns), goblin bombers floor 6 and deeper (10%) */
+const rollShape=(f,sh)=>f>=50&&Math.random()<.2?'banshee':f>=20&&Math.random()<.08?'necro':f>=6&&Math.random()<.1?'bomber':pickShape(sh);
 function pickShape(sh){const s=pick(sh);if(s==='spider'&&Math.random()<SPIDER_CUT){const o=sh.filter(x=>x!=='spider');if(o.length)return pick(o)}return s}
 function packOf(F,o){const f=F.f,b=F.b;const shapes=f===MAXF?MOB_SHAPES:BIO[b].sh;
   if(o.boss){const sh=SH[o.shape],mu=f===MAXF&&o.name==='The Abyss Heart'?1.35:1;
@@ -877,7 +878,7 @@ let state='title',R=null,keys={},panelOpen=false,B=null;
 const toasts=[];const toast=(t,c='#fff')=>{toasts.push({t:tt(t),c,life:2.8})};
 function newRun(startF){R={f:startF,floors:{},px:0,py:0,hp:pst().maxhp,inv:0,fade:0,chan:0,invul:0,face:1,walk:0,F:null,poison:null,aim:0,atkCD:0,pwCD:0,proj:[],fx:[],ft:[],rings:[],swing:null};S.runs++;enterFloor(startF,'up')}
 function getFloor(f){if(!R.floors[f])R.floors[f]=genFloor(f);return R.floors[f]}
-function enterFloor(f,at){perfGrace=600;R.f=f;R.F=getFloor(f);R.proj=[];R.rings=[];R.swing=null;R.zones=[];R.timers=[];R.fires=[];R.fz=0;R.fzT=0;R.slowT=0;R.snareT=0;R.snareImm=0;R.phaseT=0;R.darkT=0;const p=at==='up'?R.F.up:(R.F.down||R.F.up);R.px=p.x+.5;R.py=p.y+.5;R.fade=.5;
+function enterFloor(f,at){perfGrace=600;R.f=f;R.F=getFloor(f);R.proj=[];R.rings=[];R.swing=null;R.zones=[];R.timers=[];R.fires=[];R.bombs=[];R.fz=0;R.fzT=0;R.slowT=0;R.snareT=0;R.snareImm=0;R.phaseT=0;R.darkT=0;const p=at==='up'?R.F.up:(R.F.down||R.F.up);R.px=p.x+.5;R.py=p.y+.5;R.fade=.5;
   for(const a of R.allies||[]){a.x=R.px;a.y=R.py;a.rise=.4}
   {const tx=Math.floor(R.px),ty=Math.floor(R.py);R.safeRoom=R.F.rooms.find(r=>tx>=r.x&&tx<r.x+r.w&&ty>=r.y&&ty<r.y+r.h)||null;R.safeT=at==='down'&&R.safeRoom?.5:0} // going back up: the arrival room only stays safe for half a second
   if(f>S.deepest){S.deepest=f}reveal(true)}
@@ -1184,7 +1185,7 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
   if(m.steam>0){m.steam-=dt; // golem vent: scalding steam pours off its body for 1s after a ground smash (it stays open to hits)
     if(!RM||Math.random()<.35)for(let i=0;i<2;i++){const a=rnd(0,Math.PI*2),r=rnd(.1,m.r+.5);R.fx.push({x:m.x+Math.cos(a)*r,y:m.y+Math.sin(a)*r*.6-.2,vx:rnd(-.4,.4),vy:rnd(-2.2,-1),l:rnd(.35,.7),c:pick(['#f4f2fa','#dcd8e8','#c8c4d4']),sz:ri(4,7)})}
     if(Math.hypot(R.px-m.x,R.py-m.y)<m.r+.85&&R.invul<=0){hurtPlayer(dmgCalc(m.e.atk*.35,pst().def)*rnd(.9,1.1),m);ft(R.px,R.py-1.1,'SCALDED','#f4f2fa')}}
-  m.exposed=Math.max(0,(m.exposed||0)-dt);m.tlT=Math.max(0,(m.tlT||0)-dt);m.cut=Math.max(0,(m.cut||0)-dt);
+  m.exposed=Math.max(0,(m.exposed||0)-dt);m.down=Math.max(0,(m.down||0)-dt);m.tlT=Math.max(0,(m.tlT||0)-dt);m.cut=Math.max(0,(m.cut||0)-dt);
   {const T=TRAITS[m.shape];if(T&&T.regen&&!m.cut&&m.e.hp<m.e.max&&m.e.hp>0){m.e.hp=Math.min(m.e.max,m.e.hp+m.e.max*T.regen*dt);m.rgT=(m.rgT||0)-dt;if(m.rgT<=0){m.rgT=.5;if(F.vis[Math.floor(m.y)*MW+Math.floor(m.x)])burst(m.x,m.y-.2,'#7be08a',2,1.2)}}}
   m.flash=Math.max(0,m.flash-dt);m.scream=Math.max(0,(m.scream||0)-dt);m.cd-=dt;m.swipe=Math.max(0,(m.swipe||0)-dt);m.aggro=Math.max(0,(m.aggro||0)-dt);
   if(m.stun>0){m.stun-=dt;return}
@@ -1198,6 +1199,7 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
   if(m.shape==='wolf'&&!R.safeRoom&&!m.e.boss&&m.cd<=0&&!R.dying&&pd<=m.r+1&&lineClear(F,m.x,m.y,R.px,R.py)){m.lungeT=.3;m.lungeA=Math.atan2(R.py-m.y,R.px-m.x);m.face=R.px>=m.x?1:-1;tone(220,.15,'sawtooth',.05,440);return}
   const tx=Math.floor(m.x),ty=Math.floor(m.y),d=F.dist[ty*MW+tx];
   const chasing=!R.safeRoom&&((d>=0&&d<=(m.chase?(m.boss?14:10):(m.boss?7:6)))||m.aggro>0||(m.phase&&pd<(m.chase?9:6)));if(chasing&&!m.chase&&F.vis[ty*MW+tx]){SFX.alert();meetTrait(m)}m.chase=chasing;
+  if(m.shape==='bomber'&&!m.e.boss&&bomberTick(F,m,dt,pd))return;
   if(chasing){const seen=F.vis[ty*MW+tx]&&lineClear(F,m.x,m.y,R.px,R.py);
     if(m.cd<=0&&!R.dying){
       if(m.ranged&&seen&&pd<7&&pd>1.3){startWind(m,'shot');return}
@@ -1223,6 +1225,50 @@ function necroTick(F,m,dt){m.raiseT=(m.raiseT==null?2.5:m.raiseT)-dt;
   if(m.chase&&!R.dying&&!(m.wind>0)&&m.raiseT<=0&&F.vis[Math.floor(m.y)*MW+Math.floor(m.x)]){m.raiseT=NEC_CD;m.raised=(m.raised||[]).filter(x=>!x.dead);
     if(m.raised.length<NEC_MAX){m.cast=NEC_CAST;ft(m.x,m.y-m.r-.5,'RISE!','#40ff80',true);tone(140,.5,'sawtooth',.05,90);burst(m.x,m.y,'#40ff80',14,3);return true}}
   return false}
+/* Goblin Bomber: runs at you with a lit bomb in his hands. After 1 s of running he trips and the bomb flies out the way he was running:
+   it drops, bounces 3 times in a straight line (walls stop it) and blows up everything within 2 tiles. He lies there for a moment, gets up, lights a new bomb and goes again. */
+const BOMB_RUN=1,BOMB_R=2,BOMB_DOWN=1.5,BOMB_REARM=1.2;
+const BOMB_HOPS=[{d:.25,t:.16,h:0},{d:.7,t:.36,h:.75},{d:.5,t:.3,h:.5},{d:.35,t:.24,h:.28}]; // the drop out of his hands, then the 3 bounces (d: tiles, t: seconds, h: height)
+const BOMB_T=BOMB_HOPS.reduce((a,h)=>a+h.t,0),BOMB_FLASH=.3;
+function bomberTick(F,m,dt,pd){
+  if(m.rearm>0){m.rearm-=dt;m.face=R.px>=m.x?1:-1;if(m.rearm<=BOMB_REARM/2&&m.noBomb){m.noBomb=false;tone(1800,.12,'square',.03,2600);burst(m.x,m.y,'#ffd84a',5,2)}return true}
+  if(!m.chase||R.dying){m.run=0;return false}
+  const tx=Math.floor(m.x),ty=Math.floor(m.y);
+  if(!m.run){if(!F.vis[ty*MW+tx]){if(pd<1.2)return true;return false}noise(.9,.05,6000);ft(m.x,m.y-m.r-.5,'HEEHEE!','#ffb04a')} // the second starts once you can see him
+  m.run=(m.run||0)+dt;if(m.run>=BOMB_RUN){bomberTrip(F,m);return true}
+  const ox=m.x,oy=m.y,st=m.spd*dt;
+  if(lineClear(F,m.x,m.y,R.px,R.py)){m.runA=toP(m);stepMon(F,m,R.px,R.py,st);if(pd<m.r+PHX+.1||Math.hypot(m.x-ox,m.y-oy)>st*.2)return true} // straight at you
+  const d=F.dist[ty*MW+tx];let gx=R.px,gy=R.py;if(d>1)for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=tx+ax,ny=ty+ay;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const nd=F.dist[ny*MW+nx];if(nd>=0&&nd<d){gx=nx+.5;gy=ny+.5;break}}
+  m.runA=Math.atan2(gy-m.y,gx-m.x);stepMon(F,m,gx,gy,st);return true} // round a corner
+function bomberTrip(F,m){const a=m.runA==null?toP(m):m.runA,c=Math.cos(a),s=Math.sin(a),far=BOMB_HOPS.reduce((q,h)=>q+h.d,0);
+  let L=0;while(L<far&&boxFree(F,m.x+c*(L+.05),m.y+s*(L+.05),.15))L+=.05;L=Math.min(L,far);
+  m.run=0;m.noBomb=true;m.rearm=BOMB_REARM;m.down=BOMB_DOWN;m.face=c>=0?1:-1;exposeMon(m,BOMB_DOWN);
+  ft(m.x,m.y-m.r-.5,'TRIPPED!','#ffd84a');burst(m.x,m.y+.3,'#c8c0b0',10,3);tone(700,.25,'square',.05,160);noise(.12,.15,700);
+  (R.bombs=R.bombs||[]).push({x:m.x,y:m.y,c,s,L,t:0,hop:0,gx:m.x,gy:m.y,h:.3});
+  zone({x:m.x+c*L,y:m.y+s*L,r:BOMB_R,t:BOMB_T,c:'255,110,40',dmg:bossHit(m,2),src:m,big:1,los:1})}
+function updateBombs(dt){if(!R.bombs||!R.bombs.length)return;
+  for(const b of R.bombs){if(b.boom>0){b.boom-=dt;continue}b.t+=dt;let q=b.t,i=0,go=0;while(i<BOMB_HOPS.length&&q>=BOMB_HOPS[i].t){q-=BOMB_HOPS[i].t;go+=BOMB_HOPS[i].d;i++}
+    if(i>=BOMB_HOPS.length){b.boom=BOMB_FLASH;const x=b.gx=b.x+b.c*b.L,y=b.gy=b.y+b.s*b.L;tone(70,.6,'sine',.25,28);burst(x,y,'#ffd84a',26,9);burst(x,y,'#ff5a1a',26,7);burst(x,y,'#5a5262',18,4);continue}
+    const H=BOMB_HOPS[i],k=q/H.t,go2=Math.min(b.L,go+H.d*k);b.gx=b.x+b.c*go2;b.gy=b.y+b.s*go2;b.h=i?4*k*(1-k)*H.h:.3*(1-k*k);
+    if(i!==b.hop){b.hop=i;noise(.06,.16,500);tone(190-i*20,.09,'sine',.14,80);burst(b.gx,b.gy+.15,'#c8c0b0',5,2)}
+    if(Math.random()<dt*40)R.fx.push({x:b.gx,y:b.gy-b.h-.35,vx:rnd(-1,1),vy:rnd(-1.6,-.4),l:rnd(.15,.35),c:pick(['#ffef9a','#ffb03a','#ff6a2a']),sz:ri(2,3)})}
+  R.bombs=R.bombs.filter(b=>b.boom==null||b.boom>0)}
+/* a round black bomb with a sparking fuse (x,y: its middle, k: size, hot: 0-1 how red it glows) */
+function drawBomb(x,y,k,t,hot=0,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(k,k);
+  ctx.fillStyle='#8f86a8';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();ctx.fillStyle='#23202e';ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();
+  if(hot>0){ctx.fillStyle=`rgba(255,60,20,${hot})`;ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill()}
+  ctx.fillStyle='#fff';ctx.fillRect(-4,-4,3,2);ctx.fillRect(-4,-4,2,3);ctx.fillStyle='#6a6480';ctx.fillRect(-2,-10,4,3);
+  ctx.strokeStyle='#e0b070';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.quadraticCurveTo(1,-14,5,-13);ctx.stroke();
+  const f=RM?3:2.5+1.5*Math.abs(Math.sin(t*23));ctx.fillStyle='#ff7a2a';ctx.beginPath();ctx.arc(5,-13,f+1,0,7);ctx.fill();ctx.fillStyle='#fff2a0';ctx.beginPath();ctx.arc(5,-13,f*.55,0,7);ctx.fill();ctx.restore()}
+function drawBombs(cx,cy,t){for(const b of R.bombs||[]){const x=b.gx*TS-cx,y=b.gy*TS-cy,k=b.t/BOMB_T;
+    if(b.boom!=null){const e=clamp(b.boom/BOMB_FLASH,0,1),r=BOMB_R*TS*(.55+.45*easeOut(1-e));ctx.globalAlpha=e*(RM?.5:.85);for(const[q,col]of[[1,'#ff5a1a'],[.72,'#ffb03a'],[.42,'#fff6c8']]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*q,0,7);ctx.fill()}ctx.globalAlpha=1;continue}
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+9,9-b.h*4,3.5-b.h,0,0,7);ctx.fill();
+    drawBomb(x,y-b.h*TS,1.15,t,k*(.35+.35*Math.sin(b.t*(14+k*30))),b.t*7*(b.c>=0?1:-1))}}
+function drawBomber(m,mx,sy,sz,t,F){const f=m.face<0?-1:1,cyy=sy+sz/2,run=m.run>0;ctx.save();
+  if(m.down>0){const k=clamp((BOMB_DOWN-m.down)/.15,0,1)*clamp(m.down/.2,0,1);ctx.translate(mx,cyy+k*8);ctx.rotate(f*k*Math.PI/2);spr(monSpr(m,F),-sz/2,-sz/2,sz,f<0)} // flat on his face
+  else{ctx.translate(mx,cyy+(run&&!RM?-Math.abs(Math.sin(m.run*20))*4:0));if(run)ctx.rotate(f*(.2+(RM?0:.08*Math.sin(m.run*20))));spr(monSpr(m,F),-sz/2,-sz/2,sz,f<0);
+    if(!m.noBomb){drawBomb(f*6,7,.95,t,0,f*1.1);ctx.fillStyle='#14101c';ctx.fillRect(f*6-10,6,5,5);ctx.fillRect(f*6+5,6,5,5);ctx.fillStyle='#7cc04a';ctx.fillRect(f*6-9,7,3,3);ctx.fillRect(f*6+6,7,3,3)}} // hands on the bomb
+  ctx.restore()}
 function rollStop(m,why){m.roll=null;m.rollWind=0;m.spin=0;exposeMon(m,ROLL_STUN,ROLL_STUN);m.cd=Math.max(m.cd,ROLL_STUN);
   if(why==='wall'){burst(m.x,m.y,'#a89c88',14,4);R.shake=Math.max(R.shake||0,.12);noise(.2,.2,500)}
   if(why==='pw'){ft(m.x,m.y-m.r-.6,'STOPPED!','#ffd84a',true)}}
@@ -1285,6 +1331,7 @@ elf:{n:'Frail',d:'Takes heavy damage up close from melee weapons.',dt:{blade:1.6
 troll:{n:'Regenerates',d:'Heals over time. Blade wounds stop the healing.',dt:{blade:1.2},regen:.023},
 boulder:{n:'Rolling Stone',d:'Rolls straight at you until it hits you or a wall, then sits dazed for a moment. A Power Strike stops the roll dead.',dt:{blade:.75,blunt:1.3}},
 necro:{n:'Raise Dead',d:'Keeps his distance and raises skeletons from the ground every few seconds. Kill him and his skeletons crumble to dust.'},
+bomber:{n:'Clumsy',d:'Runs at you with a lit bomb, then trips and drops it. It bounces three times and blows up. Get out of the circle, then hit him while he is down.',exp:1.5},
 knight:{n:'Plate Armor',d:'Blades glance off plate. Arrows and hammers punch through.',dt:{blade:.6,pierce:1.6,blunt:1.25}}
 };
 const wpnType=()=>curW().ty;
@@ -1305,7 +1352,7 @@ function drawIntro(now){const Q=R.intros;if(!Q||!Q.length)return;const c=Q[0];co
   const K=.68;ctx.translate(x+w*K/2,98+h*K/2);ctx.scale(pop*K,pop*K);ctx.translate(-w/2,-h/2);
   ctx.fillStyle='rgba(10,6,24,.92)';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#14101c';ctx.lineWidth=6;ctx.strokeRect(0,0,w,h);
   const pulse=.6+.4*Math.sin(c.t*6);ctx.strokeStyle=`rgba(143,216,255,${pulse})`;ctx.lineWidth=3;ctx.strokeRect(3,3,w-6,h-6);
-  ctx.fillStyle='#1c1630';ctx.fillRect(14,14,72,72);ctx.strokeStyle='#8fd8ff';ctx.lineWidth=2;ctx.strokeRect(14,14,72,72);ctx.imageSmoothingEnabled=false;ctx.drawImage(monSprite(c.shape,c.b),18,18,64,64);
+  ctx.fillStyle='#1c1630';ctx.fillRect(14,14,72,72);ctx.strokeStyle='#8fd8ff';ctx.lineWidth=2;ctx.strokeRect(14,14,72,72);ctx.imageSmoothingEnabled=false;ctx.drawImage(monSprite(c.shape,c.b),18,18,64,64);if(c.shape==='bomber')drawBomb(56,66,1.5,now,0,1.1);
   ctx.textAlign='left';ctx.font='18px VT323,monospace';ctx.fillStyle='#ffd84a';ctx.fillText('NEW ENEMY',100,30);
   ctx.font='30px VT323,monospace';ctx.fillStyle='#000';ctx.fillText(c.name+' - '+c.tn,102,56);ctx.fillStyle='#8fd8ff';ctx.fillText(c.name+' - '+c.tn,100,54);
   ctx.font='22px VT323,monospace';ctx.fillStyle='#fffbe8';lines.forEach((l,i)=>ctx.fillText(l,100,80+i*22));
@@ -1409,7 +1456,7 @@ function bossTick(F,m,dt){const A=BOSS_AB[m.e.name];if(!A)return false;if(m.busy
 function updateBossFx(F,dt){R.zones=R.zones||[];R.timers=R.timers||[];R.slowT=Math.max(0,(R.slowT||0)-dt);
   for(const q of R.timers){q.t-=dt;if(q.t<=0&&!q.done){q.done=true;q.fn()}}R.timers=R.timers.filter(q=>!q.done);
   for(const z of R.zones){z.t-=dt;if(z.t>0||z.done)continue;z.done=true;
-    if(z.dmg){let hit;if(z.cone!=null){const dx=R.px-z.x,dy=R.py-z.y;hit=Math.hypot(dx,dy)<=z.r&&Math.abs(angDiff(Math.atan2(dy,dx),z.cone))<=z.arc/2+.12}else hit=Math.hypot(R.px-z.x,R.py-z.y)<=z.r+.15;
+    if(z.dmg){let hit;if(z.cone!=null){const dx=R.px-z.x,dy=R.py-z.y;hit=Math.hypot(dx,dy)<=z.r&&Math.abs(angDiff(Math.atan2(dy,dx),z.cone))<=z.arc/2+.12}else hit=Math.hypot(R.px-z.x,R.py-z.y)<=z.r+.15&&(!z.los||lineClear(F,z.x,z.y,R.px,R.py)); // los: walls shield you
       if(hit){hurtPlayer(z.dmg,z.src);if(z.slow&&!R.dying){R.slowT=z.slow;ft(R.px,R.py-1,'SLOWED','#a8e0ff')}}
       if(z.big||z.boom){R.shake=Math.max(R.shake||0,z.big?.45:.2);noise(z.big?.5:.25,z.big?.3:.18,z.big?500:800)}}
     if(z.rock){burst(z.x,z.y,'#8a7a68',16,5);burst(z.x,z.y,'#c8b8a0',8,3)}
@@ -1491,7 +1538,7 @@ function updateCombat(F,dt){
   if(R.swing){R.swing.t+=dt;if(R.swing.t>=R.swing.dur+.08)R.swing=null}
   // poison ticks once a second
   if(R.poison){R.poison.tick-=dt;if(R.poison.tick<=0){const p=R.poison;p.tick=1;R.hp-=p.d;SFX.poison();ft(R.px,R.py-.7,'-'+p.d,'#b46aff');if(--p.t<=0)R.poison=null;if(R.hp<=0)R.dying=true}}
-  updateBossFx(F,dt);updateFires(dt);
+  updateBossFx(F,dt);updateFires(dt);updateBombs(dt);
   // projectiles: stop at the first wall or creature they touch
   for(const p of R.proj){const n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.15));
     for(let s=0;s<n&&!p.dead;s++){p.x+=p.vx*dt/n;p.y+=p.vy*dt/n;
@@ -1511,7 +1558,7 @@ function updateCombat(F,dt){
   for(const f of R.ft){f.l-=dt*1.1;f.y-=dt*.9}R.ft=R.ft.filter(f=>f.l>0);
   for(const r of R.rings){r.l-=dt;r.r+=(r.max-r.r)*Math.min(1,dt*14)}R.rings=R.rings.filter(r=>r.l>0)}
 function drawCombatFx(cx,cy,t){const F=R.F;
-  drawZones(cx,cy);
+  drawZones(cx,cy);drawBombs(cx,cy,t);
   for(const r of R.rings){ctx.globalAlpha=clamp(r.l/.35,0,1);ctx.strokeStyle=r.c;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x*TS-cx,r.y*TS-cy,r.r*TS,0,7);ctx.stroke()}ctx.globalAlpha=1;
   for(const p of R.proj){const x=p.x*TS-cx,y=p.y*TS-cy;ctx.save();ctx.translate(x,y);ctx.rotate(p.a);
     if(p.p&&p.bolt){ctx.fillStyle='#14101c';ctx.fillRect(-11,-2.5,20,5);ctx.fillStyle='#5d6379';ctx.fillRect(-10,-1,16,2);ctx.fillStyle=p.pw?'#ffd84a':'#d8dcee';ctx.beginPath();ctx.moveTo(6,-3);ctx.lineTo(12,0);ctx.lineTo(6,3);ctx.fill();ctx.fillStyle='#c8c0e0';ctx.fillRect(-11,-3,3,6)}
@@ -2207,7 +2254,7 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(mx,my+sz/2-4,sz/3,5,0,0,7);ctx.fill();
     if(m.elite||m.gob){ctx.strokeStyle=`rgba(255,216,74,${.5+.3*Math.sin(t*5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(mx,my+sz/2-4,sz/2.2,7,0,0,7);ctx.stroke()}
     if(m.flash>0)ctx.filter='brightness(3)';else if(m.chill>0&&!(m.wind>0))ctx.filter='saturate(.3) brightness(1.15) sepia(.4) hue-rotate(160deg)';else if(m.wind>0&&Math.floor(t*14)%2)ctx.filter='sepia(1) saturate(6) hue-rotate(-35deg) brightness(1.3)';
-    if(m.phase&&solid(F,Math.floor(m.x),Math.floor(m.y)))ctx.globalAlpha=.5;{const hp_=m.leap?m.leap.h:0,cr=m.crouch>0&&!m.leap;if(hp_||cr){const s2=sz*(1+hp_*.18);ctx.save();ctx.translate(mx,my+sz/2-4-hp_*TS);if(cr)ctx.scale(1.12,.8);ctx.rotate((m.face<0?-1:1)*(m.leap?.25*Math.cos((m.leap.t/m.leap.dur)*Math.PI):0));spr(monSpr(m,F),-s2/2,-s2+4,s2,m.face<0);ctx.restore()}else if(m.spin){ctx.save();ctx.translate(mx,sy+sz/2);ctx.rotate(m.spin);spr(monSpr(m,F),-sz/2,-sz/2,sz,false);ctx.restore()}else spr(m.gob?sprGob:monSpr(m,F),sx,sy,sz,m.face<0)};ctx.filter='none';ctx.globalAlpha=1;
+    if(m.phase&&solid(F,Math.floor(m.x),Math.floor(m.y)))ctx.globalAlpha=.5;{const hp_=m.leap?m.leap.h:0,cr=m.crouch>0&&!m.leap;if(hp_||cr){const s2=sz*(1+hp_*.18);ctx.save();ctx.translate(mx,my+sz/2-4-hp_*TS);if(cr)ctx.scale(1.12,.8);ctx.rotate((m.face<0?-1:1)*(m.leap?.25*Math.cos((m.leap.t/m.leap.dur)*Math.PI):0));spr(monSpr(m,F),-s2/2,-s2+4,s2,m.face<0);ctx.restore()}else if(m.shape==='bomber'&&!m.boss)drawBomber(m,mx,sy,sz,t,F);else if(m.spin){ctx.save();ctx.translate(mx,sy+sz/2);ctx.rotate(m.spin);spr(monSpr(m,F),-sz/2,-sz/2,sz,false);ctx.restore()}else spr(m.gob?sprGob:monSpr(m,F),sx,sy,sz,m.face<0)};ctx.filter='none';ctx.globalAlpha=1;
     if(m.swipe>0&&m.intent!=='shot'&&m.intent!=='smash'){const a=Math.atan2(R.py-m.y,R.px-m.x);ctx.strokeStyle=`rgba(255,90,90,${m.swipe/.15})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(mx,my,(m.r+.5)*TS,a-.9,a+.9);ctx.stroke()}
     if(m.exposed>0){for(let i=0;i<3;i++){const a=t*6+i*2.09;ctx.fillStyle='#ffd84a';ctx.fillRect(mx+Math.cos(a)*12-2,sy-12+Math.sin(a)*4-2,4,4)}}
     if(m.wind>0){ctx.fillStyle='#ff4a4a';ctx.font='bold 26px VT323,monospace';ctx.textAlign='center';ctx.fillText('!',mx,sy-10);ctx.textAlign='left'}
