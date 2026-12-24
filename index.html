@@ -1228,7 +1228,7 @@ function necroTick(F,m,dt){m.raiseT=(m.raiseT==null?2.5:m.raiseT)-dt;
 /* Goblin Bomber: runs at you with a lit bomb in his hands. After 1 s of running he trips and the bomb flies out the way he was running:
    it drops, bounces 3 times in a straight line (walls stop it) and blows up everything within 2 tiles. He lies there for a moment, gets up, lights a new bomb and goes again. */
 const BOMB_RUN=1,BOMB_R=2,BOMB_DOWN=1.5,BOMB_REARM=1.2;
-const BOMB_HOPS=[{d:.25,t:.16,h:0},{d:.7,t:.36,h:.75},{d:.5,t:.3,h:.5},{d:.35,t:.24,h:.28}]; // the drop out of his hands, then the 3 bounces (d: tiles, t: seconds, h: height)
+const BOMB_HOPS=[{d:.25,t:.16,h:0},{d:.84,t:.432,h:.75},{d:.6,t:.36,h:.5},{d:.42,t:.288,h:.28}]; // the drop out of his hands, then the 3 bounces (d: tiles, t: seconds, h: height)
 const BOMB_T=BOMB_HOPS.reduce((a,h)=>a+h.t,0),BOMB_FLASH=.3;
 function bomberTick(F,m,dt,pd){
   if(m.rearm>0){m.rearm-=dt;m.face=R.px>=m.x?1:-1;if(m.rearm<=BOMB_REARM/2&&m.noBomb){m.noBomb=false;tone(1800,.12,'square',.03,2600);burst(m.x,m.y,'#ffd84a',5,2)}return true}
