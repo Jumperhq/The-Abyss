@@ -1618,7 +1618,7 @@ function lose(){SFX.death();const n=S.inv.length,keep=Math.round(n*.2);const sh=
 /* ================= TOWN ================= */
 let T={tab:'smith'};
 function toTown(msg){if(!S.alc)rollAlc();if(!S.smith)rollSmith();S.bb=[]; // the blacksmith and alchemist keep their stock until you pay for new stock
-  R=null;B=null;state='town';S.hpfull=true;save();T.shop=null;T.swap=null;TP={x:15,y:5.3,face:1,walk:0,stepT:0,block:'deep',fade:.35,moving:false};clearUI()}
+  R=null;B=null;state='town';S.hpfull=true;save();T.shop=null;T.swap=null;if(PANTS.on)pantsRest();TP={x:15,y:5.3,face:1,walk:0,stepT:0,block:'deep',fade:.35,moving:false};clearUI()}
 function confirmTown(){ui(`<div class="pnl" style="width:520px"><h1>LEAVE THE DUNGEON?</h1><div class="center">Return to town to sell your loot.<br>Carried gold will be banked.</div><div class="center"><button class="btn go" data-a="totown">RETURN TO TOWN</button><button class="btn" data-a="close">STAY</button></div></div>`)}
 function itemRow(it,btns){return`<div class="row"><img src="${icon(it)}"><div class="nm"><span style="color:${RAR[it.rar].c}">${it.name}</span><br><span class="dim">${RAR[it.rar].n} · Lv ${it.f}  ${stat(it)}</span></div>${btns}</div>`}
 function invValue(){return S.inv.reduce((a,i)=>a+i.value,0)+gemVal(S.gems)}
@@ -2673,10 +2673,41 @@ function drawCat(t){const C=CAT,dt=C.lt?Math.min(.1,t-C.lt):0;C.lt=t;updateCat(d
   const hx=kind==='sit'?w/2-6:w/2-7,hy=h*(kind==='sit'?.42:.5);ctx.strokeStyle='rgba(220,214,232,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+7,hy-1);ctx.moveTo(hx,hy+2);ctx.lineTo(hx+7,hy+3);ctx.stroke();ctx.restore();
   if(C.meow>0)speech(bx+(C.face>0?14:-14),by-h-4,'Meow!');
   else if(state==='town'&&Math.hypot(TP.x-C.x,TP.y-C.y)<3){ctx.font='18px VT323,monospace';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText('Ernesto',bx+1,by-h-3);ctx.fillStyle='#f4e4c0';ctx.fillText('Ernesto',bx,by-h-4);ctx.textAlign='left'}} // the cat's name is Ernesto
+/* a pair of pants with nobody in them. About once every 5 minutes in town they sprint along the bottom path,
+   off screen to off screen in 5 seconds. Stand in their way and they stop and complain until you move. */
+const PANTS={on:false,x:0,y:16.1,wait:0,ph:0,say:0,line:'',n:0,stop:false,stepT:0,dust:[]};
+const PANTS_LINES=['Get outta my way!','I got places to go!','What, never seen pants before?'];
+const PANTS_X0=-1,PANTS_X1=TW+1,PANTS_RUN=5,PANTS_EVERY=300;
+function pantsRest(){PANTS.on=false;PANTS.stop=false;PANTS.say=0;PANTS.dust=[];PANTS.wait=-Math.log(1-Math.random())*(PANTS_EVERY-PANTS_RUN)} // random gap, so start to start averages PANTS_EVERY
+pantsRest();
+function pantsBlocked(){const P=PANTS,dx=TP.x-P.x;return P.x>.3&&dx>-.2&&dx<.95&&Math.abs(TP.y-P.y)<.95}
+function updatePants(dt){const P=PANTS;
+  if(!P.on){P.wait-=dt;if(P.wait<=0&&!panelOpen){P.on=true;P.x=PANTS_X0;P.ph=0;P.stepT=0}return} // due while you are in a shop: they wait for you to come out
+  if(panelOpen)return;
+  P.say=Math.max(0,P.say-dt);for(const d of P.dust)d.l-=dt;P.dust=P.dust.filter(d=>d.l>0);
+  if(pantsBlocked()){P.stop=true;if(P.say<=0){P.line=PANTS_LINES[P.n++%PANTS_LINES.length];P.say=2.4;tone(200,.1,'square',.04,150);tone(240,.16,'square',.04,130,.12)}return}
+  if(P.stop){P.stop=false;P.say=Math.min(P.say,.8)}
+  P.x+=(PANTS_X1-PANTS_X0)/PANTS_RUN*dt;P.ph+=dt*17;P.stepT-=dt;
+  if(P.stepT<=0){P.stepT=.185;P.dust.push({x:P.x-.3,l:.35});noise(.04,.05,1400)}
+  if(P.x>=PANTS_X1)pantsRest()}
+function drawPants(t){const P=PANTS,u=2,bx=Math.round(P.x*32),by=Math.round(P.y*32)+13,run=!P.stop;
+  for(const d of P.dust){ctx.globalAlpha=d.l/.35*.5;ctx.fillStyle='#c8c0b0';const s=4+(.35-d.l)*14;ctx.fillRect(d.x*32-s/2,by-s,s,s)}ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(bx,by,12,4,0,0,7);ctx.fill();
+  const hop=run?Math.round(Math.abs(Math.sin(P.ph))*2):0,hy=-10-hop,B=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(bx+Math.round(x)*u,by+Math.round(y)*u,w*u,h*u)};
+  // each leg is a thigh and a shin, stamped as pixels: outline first, then denim, then the rolled cuff
+  const leg=(x0,th,sh,c,hi)=>{const pt=[];let x=x0,y=hy;for(let i=0;i<10;i++){const a=i<5?th:sh;pt.push([x,y]);x+=Math.sin(a);y+=Math.cos(a)}
+    for(const[a,b]of pt)B('#14101c',a-3,b-1,6,3);for(const[a,b]of pt){B(c,a-2,b,4,1);B(hi,a+1,b,1,1)}const[a,b]=pt[9];B('#a8c4f0',a-2,b,4,1)};
+  const gait=ph=>{const th=Math.sin(ph)*.95;return[th,th-Math.max(0,Math.cos(ph))*1.3-.15]},tap=!run&&Math.sin(t*14)>0?.35:0;
+  const[a1,a2]=run?gait(P.ph+Math.PI):[-.12,-.12],[b1,b2]=run?gait(P.ph):[.2+tap*.5,.1+tap];
+  leg(-1,a1,a2,'#27408f','#2f4ca4');leg(1,b1,b2,'#3a5ac8','#5a7ae0');
+  // hips, belt with a gold buckle, and the empty waist on top
+  B('#14101c',-5,hy-5,10,7);B('#3a5ac8',-4,hy-3,8,4);B('#5a7ae0',2,hy-2,1,2);B('#27408f',-3,hy-2,3,2);B('#8a5a32',-4,hy-4,8,1);B('#ffd84a',1,hy-4,2,1);
+  B('#14101c',-4,hy-6,8,1);B('#5a7ae0',-4,hy-5,8,1);B('#1a1830',-3,hy-5,6,1);
+  if(P.say>0)speech(clamp(bx,152,W-152),by+(hy-7)*u-11,P.line,'#a8c4f0')}
 function drawTown(t){if(!townBg)buildTown();ctx.drawImage(townBg,0,0);
   const L=[];for(const b of BLD)L.push([b.y+b.h,()=>drawBld(b,t)]);L.push([CLIFF.h,()=>drawCliff(t)]);L.push([FOUNT.y,()=>drawFountain(t)]);
   for(const tr of TREES)L.push([tr[1]+.3,()=>ctx.drawImage(treeCv,tr[0]*32-28,tr[1]*32-54)]);for(const l of LAMPS)L.push([l[1]+.1,()=>drawLamp(l,t)]);L.push([BENCH.y+.15,drawBench]);L.push([KID.y,()=>drawKid(t)]);L.push([CAT.y,()=>drawCat(t)]);L.push([GORO.y+.4,()=>drawGoRound(t)]);if(S.won&&state!=='opening')L.push([PRIN.y+.3,()=>drawPrincess(t)]);if(state==='opening')opActors(L,t);
-  if(state==='town')L.push([TP.y+.3,drawTownHero]);L.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());if(state==='town')drawTownCombat();
+  if(state==='town'&&PANTS.on)L.push([PANTS.y+.3,()=>drawPants(t)]);if(state==='town')L.push([TP.y+.3,drawTownHero]);L.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());if(state==='town')drawTownCombat();
   ctx.fillStyle='rgba(14,10,40,.3)';ctx.fillRect(0,0,W,H);
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const[lx,ly]of LAMPS)glow(lx*32,ly*32-42,84,'rgba(255,190,110,A)',.24+.04*Math.sin(t*9+lx*3));
@@ -2684,7 +2715,7 @@ function drawTown(t){if(!townBg)buildTown();ctx.drawImage(townBg,0,0);
   glow(480,100,74,'rgba(150,80,255,A)',.22+.1*Math.sin(t*2));for(const tx of[362,598])glow(tx,68,46,'rgba(255,140,50,A)',.28+.05*Math.sin(t*14+tx));
   glow(FOUNT.x*32,FOUNT.y*32,80,'rgba(90,170,255,A)',.08);ctx.restore();
   if(state!=='town')return;
-  const tp=townPick(1.3);if(tp&&!panelOpen){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';ctx.fillRect(W/2-w/2,H-84,w,30);ctx.fillStyle='#ffd84a';ctx.fillText(pr,W/2,H-62);ctx.textAlign='left'}
+  const tp=townPick(1.3);if(tp&&!panelOpen&&!(PANTS.on&&PANTS.stop)){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';ctx.fillRect(W/2-w/2,H-84,w,30);ctx.fillStyle='#ffd84a';ctx.fillText(pr,W/2,H-62);ctx.textAlign='left'}
   if(!panelOpen){ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(0,H-46,W,46);ctx.font='22px VT323,monospace';ctx.fillStyle='#ffd84a';ctx.fillText(`TOWN OF LAST LIGHT   Bank ${fmt(S.gold)}g`,12,H-27);
     ctx.textAlign='right';ctx.fillStyle='#c8c0e0';ctx.fillText(`Gems ${gemCount(S.gems)} (${fmt(gemVal(S.gems))}g)  Pack ${S.inv.length}/${S.slots}  Potions ${S.potions}  Brews ${buffCount()}/${BUFF_MAX}`,W-12,H-27);
     ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';ctx.textAlign='left';if(!TOUCH.on)ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move   LMB attack   RMB power   Walk into a door (or ${kl('use')}) to go inside   ${kl('char')} char   ${kl('settings')} settings`,12,H-8);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-8);ctx.textAlign='left'}}
@@ -2890,7 +2921,7 @@ function drawPerf(){if(!PERF)return;ctx.save();ctx.font='18px VT323,monospace';c
 function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.max(0,perfGrace-gap);perfFps+=(1000/Math.max(1,gap)-perfFps)*.05;const T0=performance.now();
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   for(let i=toasts.length-1;i>=0;i--){toasts[i].life-=dt;if(toasts[i].life<=0)toasts.splice(i,1)}
-  if(state==='explore'&&!panelOpen)updateExplore(dt);if(state==='town'&&!panelOpen)updateTown(dt);
+  if(state==='explore'&&!panelOpen)updateExplore(dt);if(state==='town'&&!panelOpen)updateTown(dt);if(state==='town')updatePants(dt);
   if(state==='explore'||(state==='dead'&&R)){drawExplore(t);if(state==='explore')drawDrops(t,dt)}
   else if(state==='chest'&&CH){drawExplore(t);drawChestFx(t,dt)}
   else drawTown(t);
@@ -2899,7 +2930,7 @@ function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.m
   syncMusic(dt);touchSync();drawPerf();perfWork=performance.now()-T0;
   requestAnimationFrame(frame)}
 function init(){load();if(S.refundNote){toast('Rings, necklaces and shoulders are gone: sold for '+fmt(S.refundNote)+'g','#ffd84a');delete S.refundNote;save()}titleUI();requestAnimationFrame(frame)}
-window.DBG={CAT:()=>CAT,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal};
+window.DBG={CAT:()=>CAT,PANTS:()=>PANTS,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal};
 init();
 })();
 </script>
