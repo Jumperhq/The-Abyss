@@ -2662,7 +2662,6 @@ function townPick(){if(TP.sit)return{k:'stand',d:0};const c=[];if(nearBench())c.
   if(nearGoRound())c.push({k:'go',d:Math.max(.2,Math.hypot((TP.x-GORO.x)/(GORO.rx+.9),(TP.y-GORO.y)/(GORO.ry+.9))*1.2)});if(nearPrin())c.push({k:'prin',d:Math.hypot(TP.x-PRIN.x,TP.y-PRIN.y)});
   return c.sort((a,b)=>a.d-b.d)[0]||null}
 function townUse(p){if(p.k==='bench')sitBench();else if(p.k==='stand')standUp();else if(p.k==='kid')pushKid();else if(p.k==='cat')petCat();else if(p.k==='go')spinGoRound();else if(p.k==='prin')talkPrin()}
-const townPrompt=p=>p.k==='bench'?`[${kl('use')}] Sit on the bench`:p.k==='stand'?`[${kl('use')}] Stand up`:p.k==='kid'?`[${kl('use')}] Push the kid`:p.k==='cat'?`[${kl('use')}] Pet Ernesto`:p.k==='go'?`[${kl('use')}] Spin the roundabout`:p.k==='prin'?`[${kl('use')}] Talk to the princess`:'';
 /* Ernesto, a black cat that wanders around town. Walk up and press E: it stops, looks at you and meows. */
 const CAT={x:9.5,y:10.5,tx:9.5,ty:10.5,wait:1,face:1,walk:0,meow:0,lt:0,sit:0};
 function catPick(){for(let i=0;i<30;i++){const x=rnd(1.5,28.5),y=rnd(4.6,16.4);if(!tSolid(x,y)&&!tSolid(x-.3,y)&&!tSolid(x+.3,y)&&Math.hypot(x-CAT.x,y-CAT.y)>2){CAT.tx=x;CAT.ty=y;return}}}
@@ -2739,7 +2738,9 @@ function drawTown(t){if(!townBg)buildTown();ctx.drawImage(townBg,0,0);
   glow(480,100,74,'rgba(150,80,255,A)',.22+.1*Math.sin(t*2));for(const tx of[362,598])glow(tx,68,46,'rgba(255,140,50,A)',.28+.05*Math.sin(t*14+tx));
   glow(FOUNT.x*32,FOUNT.y*32,80,'rgba(90,170,255,A)',.08);ctx.restore();
   if(state!=='town')return;
-  const tp=townPick();if(tp&&!panelOpen&&!(PANTS.on&&PANTS.stop)){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';const hx=clamp(TP.x*32,w/2+8,W-w/2-8),hy=TP.y*32+20;ctx.fillRect(hx-w/2,hy,w,28);ctx.fillStyle='#ffd84a';ctx.fillText(pr,hx,hy+21);ctx.textAlign='left'} // under the hero's feet, so speech bubbles stay readable
+  const tp=townPick();if(tp&&tp.k!=='stand'&&!panelOpen&&!(PANTS.on&&PANTS.stop)){ // small and soft, under the hero's feet, so speech bubbles stay readable
+    ctx.font=(TOUCH.on?22:18)+'px VT323,monospace';ctx.textAlign='center';const hx=clamp(TP.x*32,40,W-40),hy=TP.y*32+32;
+    ctx.fillStyle='rgba(10,6,20,.6)';ctx.fillText('Interact',hx+1,hy+1);ctx.fillStyle='rgba(226,218,240,.8)';ctx.fillText('Interact',hx,hy);ctx.textAlign='left'}
   if(!panelOpen){const g=fmt(S.gold)+' gold';ctx.font='30px VT323,monospace';ctx.textAlign='left';const w=ctx.measureText(g).width+48; // all the gold you have, top left
     ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(8,8,w,38);
     ctx.fillStyle='#14101c';ctx.beginPath();ctx.arc(26,27,10,0,7);ctx.fill();ctx.fillStyle='#c89a2a';ctx.beginPath();ctx.arc(26,27,8,0,7);ctx.fill();ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.arc(25,26,6,0,7);ctx.fill();
