@@ -2079,7 +2079,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(state==='chest'){if((act==='use'||k===' '||k==='Enter'||k==='Escape')&&!e.repeat)chestSkip();return}
   if(act==='char'&&(state==='explore'||state==='town')){if(panelKind==='char')closeChar();else if(state==='town'||!panelOpen)charUI();return}
   if(state==='town'&&k==='Escape'&&panelKind==='char'){closeChar();return}
-  if(state==='town'){if((act==='use'||k===' ')&&!panelOpen&&!e.repeat){const tp=townPick(1.1);if(tp)townUse(tp)}else if(k==='Escape'&&panelOpen){if(T.shop)leaveShop();else clearUI()}return}
+  if(state==='town'){if((act==='use'||k===' ')&&!panelOpen&&!e.repeat){const tp=townPick();if(tp)townUse(tp)}else if(k==='Escape'&&panelOpen){if(T.shop)leaveShop();else clearUI()}return}
   if(state==='explore'){
     if(act==='use'||k===' ')interact();
     else if(act==='pack'){SFX.page();if(panelOpen)clearUI();else invUI()}
@@ -2134,7 +2134,7 @@ function touchAim(x,y,cur,F,ranged,reach){if(TOUCH.aim!=null)return TOUCH.aim;
   return TOUCH.mv?Math.atan2(TOUCH.my,TOUCH.mx):cur}
 /* once per frame: show or hide the buttons and refresh their labels (the page is only touched when something changed) */
 function touchSync(){if(!TOUCH.on)return;const play=(state==='explore'||state==='town')&&!panelOpen,ex=state==='explore'&&R&&R.F;
-  let use=false;if(play){if(ex){const n=o=>o&&Math.hypot(o.x+.5-R.px,o.y+.5-R.py)<1.2;use=!!(n(R.F.down)||n(R.F.up)||n(R.F.way))}else use=!!townPick(1.1)}
+  let use=false;if(play){if(ex){const n=o=>o&&Math.hypot(o.x+.5-R.px,o.y+.5-R.py)<1.2;use=!!(n(R.F.down)||n(R.F.up)||n(R.F.way))}else use=!!townPick()}
   const ck=capeOf(S.gear.back),pw=Math.ceil(Math.max(0,ex?R.pwCD:TR.pwCD)),cp=ck?Math.ceil(Math.max(0,capeCD)):-1;
   const key=[play,!!ex,use,pw,cp,S.potions].join();if(key===TOUCH.key)return;
   if(!play&&document.body.classList.contains('play'))touchRelease();TOUCH.key=key;document.body.classList.toggle('play',play);if(!play)return;
@@ -2351,8 +2351,8 @@ function speech(x,y,txt,col){ctx.save();ctx.font='22px VT323,monospace';const w=
 function drawTitle(t){drawTown(t)}
 
 /* ================= WALKABLE TOWN ================= */
-/* The town is a small 30x18 tile map you walk around with the dungeon controls. Walk into a door (or press E
-   beside it) to step inside. The Abyss's archway opens the floor picker. Inside, wares sit on shelves:
+/* The town is a small 30x18 tile map you walk around with the dungeon controls. Walk into a door
+   to step inside, there is no key for it. The Abyss's archway opens the floor picker. Inside, wares sit on shelves:
    hover an item to see it, click it to buy (or sell from your pack). */
 const TW=30,TH=18;
 const FOUNT={x:15,y:9.5,rx:1.95,ry:1.55};
@@ -2404,9 +2404,11 @@ function updateTown(dt){let dx=0,dy=0;
   if(TP.sit){if(dx||dy)standUp();else{TP.moving=false;TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);return}} // sitting on the bench: any move key stands you up
   TP.moving=!!(dx||dy);TP.fade=Math.max(0,TP.fade-dt);updateTownCombat(dt);
   if(TP.moving){const l=Math.hypot(dx,dy),sp=4.6*(1+gearB('ms')/100)*dt/l;if(dx&&tFree(TP.x+dx*sp,TP.y))TP.x+=dx*sp;if(dy&&tFree(TP.x,TP.y+dy*sp))TP.y+=dy*sp;TP.walk+=dt*10;TP.stepT-=dt;if(TP.stepT<=0){TP.stepT=.3;TP.alt=!TP.alt;SFX.step(TP.alt)}}
-  if(TP.block){const b=TP.block==='deep'?DEEPDOOR:BLD.find(x=>x.k===TP.block);if(!b||Math.hypot(TP.x-b.dx,TP.y-b.dy)>.95)TP.block=null}
-  if(dy<0&&!TP.block){const d=townDoor(1.2);if(d&&Math.abs(TP.x-d.dx)<.75&&Math.abs(TP.y-d.dy)<.5)enterDoor(d)}}
-function enterDoor(d){TP.block=d.k;keys={};mouse.down=false;TR.swing=null;TR.proj=[];
+  if(TP.block){const b=TP.block==='deep'?DEEPDOOR:BLD.find(x=>x.k===TP.block);if(!b||Math.hypot(TP.x-b.dx,TP.y-b.dy)>.95)TP.block=null;
+    // coming out you are right at the door: let go of up for a moment before it takes you in again
+    TP.rest=dy<0?0:(TP.rest||0)+dt;if(TP.rest>.2)TP.block=null}
+  if(dy<-.5*Math.hypot(dx,dy)&&!TP.block){const d=townDoor(1.2);if(d&&Math.abs(TP.x-d.dx)<.75&&Math.abs(TP.y-d.dy)<.3)enterDoor(d)}}
+function enterDoor(d){TP.block=d.k;TP.rest=0;keys={};mouse.down=false;TR.swing=null;TR.proj=[];
   if(d.k==='deep'){SFX.stairs(true);deepUI();return}
   doorSfx();bellSfx();T.shop=d.k;T.swap=null;T.sell=false;T.say=null;renderShop()}
 function leaveShop(){const b=BLD.find(x=>x.k===T.shop);T.shop=null;T.swap=null;clearUI();doorSfx();
@@ -2654,13 +2656,13 @@ function drawPrincess(t){const P=PRIN,dt=P.lt?Math.min(.1,t-P.lt):0;P.lt=t;P.say
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+13,9,4,0,0,7);ctx.fill();spr(sprLove,x-16,y-20+Math.sin(t*2.5)*1.5,32,state==='town'&&TP.x<P.x);
   for(let i=0;i<2;i++){const k=(t*.45+i/2)%1,hx=x+Math.sin(t*2+i*2)*10,hy=y-26-k*26;ctx.globalAlpha=(1-k)*.8;ctx.fillStyle='#ff5a8a';ctx.fillRect(hx-3,hy,3,3);ctx.fillRect(hx+1,hy,3,3);ctx.fillRect(hx-3,hy+2,7,3);ctx.fillRect(hx-1,hy+5,3,2);ctx.globalAlpha=1}
   if(P.say>0)speech(x+14,y-26,P.line,'#ffb8d0')}
-/* what E does in town: the closest of the doors, the kid, Ernesto, the roundabout and the princess */
-function townPick(dr){if(TP.sit)return{k:'stand',d:0};const d=townDoor(dr),c=[];if(nearBench())c.push({k:'bench',d:Math.abs(TP.y-BENCH.y)+.3});if(d)c.push({k:'door',d:Math.hypot(TP.x-d.dx,TP.y-d.dy),door:d});
+/* what E does in town: the closest of the bench, the kid, Ernesto, the roundabout and the princess */
+function townPick(){if(TP.sit)return{k:'stand',d:0};const c=[];if(nearBench())c.push({k:'bench',d:Math.abs(TP.y-BENCH.y)+.3});
   if(nearKid())c.push({k:'kid',d:Math.hypot(TP.x-KID.x,TP.y-KID.y)});if(nearCat())c.push({k:'cat',d:Math.hypot(TP.x-CAT.x,TP.y-CAT.y)});
   if(nearGoRound())c.push({k:'go',d:Math.max(.2,Math.hypot((TP.x-GORO.x)/(GORO.rx+.9),(TP.y-GORO.y)/(GORO.ry+.9))*1.2)});if(nearPrin())c.push({k:'prin',d:Math.hypot(TP.x-PRIN.x,TP.y-PRIN.y)});
   return c.sort((a,b)=>a.d-b.d)[0]||null}
-function townUse(p){if(p.k==='bench')sitBench();else if(p.k==='stand')standUp();else if(p.k==='kid')pushKid();else if(p.k==='cat')petCat();else if(p.k==='go')spinGoRound();else if(p.k==='prin')talkPrin();else enterDoor(p.door)}
-const townPrompt=p=>p.k==='bench'?`[${kl('use')}] Sit on the bench`:p.k==='stand'?`[${kl('use')}] Stand up`:p.k==='kid'?`[${kl('use')}] Push the kid`:p.k==='cat'?`[${kl('use')}] Pet Ernesto`:p.k==='go'?`[${kl('use')}] Spin the roundabout`:p.k==='prin'?`[${kl('use')}] Talk to the princess`:`[${kl('use')}] Enter ${p.door.t}`;
+function townUse(p){if(p.k==='bench')sitBench();else if(p.k==='stand')standUp();else if(p.k==='kid')pushKid();else if(p.k==='cat')petCat();else if(p.k==='go')spinGoRound();else if(p.k==='prin')talkPrin()}
+const townPrompt=p=>p.k==='bench'?`[${kl('use')}] Sit on the bench`:p.k==='stand'?`[${kl('use')}] Stand up`:p.k==='kid'?`[${kl('use')}] Push the kid`:p.k==='cat'?`[${kl('use')}] Pet Ernesto`:p.k==='go'?`[${kl('use')}] Spin the roundabout`:p.k==='prin'?`[${kl('use')}] Talk to the princess`:'';
 /* Ernesto, a black cat that wanders around town. Walk up and press E: it stops, looks at you and meows. */
 const CAT={x:9.5,y:10.5,tx:9.5,ty:10.5,wait:1,face:1,walk:0,meow:0,lt:0,sit:0};
 function catPick(){for(let i=0;i<30;i++){const x=rnd(1.5,28.5),y=rnd(4.6,16.4);if(!tSolid(x,y)&&!tSolid(x-.3,y)&&!tSolid(x+.3,y)&&Math.hypot(x-CAT.x,y-CAT.y)>2){CAT.tx=x;CAT.ty=y;return}}}
@@ -2737,10 +2739,11 @@ function drawTown(t){if(!townBg)buildTown();ctx.drawImage(townBg,0,0);
   glow(480,100,74,'rgba(150,80,255,A)',.22+.1*Math.sin(t*2));for(const tx of[362,598])glow(tx,68,46,'rgba(255,140,50,A)',.28+.05*Math.sin(t*14+tx));
   glow(FOUNT.x*32,FOUNT.y*32,80,'rgba(90,170,255,A)',.08);ctx.restore();
   if(state!=='town')return;
-  const tp=townPick(1.3);if(tp&&!panelOpen&&!(PANTS.on&&PANTS.stop)){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';ctx.fillRect(W/2-w/2,H-84,w,30);ctx.fillStyle='#ffd84a';ctx.fillText(pr,W/2,H-62);ctx.textAlign='left'}
-  if(!panelOpen){ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(0,H-46,W,46);ctx.font='22px VT323,monospace';ctx.fillStyle='#ffd84a';ctx.fillText(`TOWN OF LAST LIGHT   Bank ${fmt(S.gold)}g`,12,H-27);
-    ctx.textAlign='right';ctx.fillStyle='#c8c0e0';ctx.fillText(`Gems ${gemCount(S.gems)} (${fmt(gemVal(S.gems))}g)  Pack ${S.inv.length}/${S.slots}  Potions ${S.potions}  Brews ${buffCount()}/${BUFF_MAX}`,W-12,H-27);
-    ctx.font='20px VT323,monospace';ctx.fillStyle='rgba(200,192,224,.8)';ctx.textAlign='left';if(!TOUCH.on)ctx.fillText(`${kl('up')+kl('left')+kl('down')+kl('right')} move   LMB attack   RMB power   Walk into a door (or ${kl('use')}) to go inside   ${kl('char')} char   ${kl('settings')} settings`,12,H-8);{const[st,sc]=soundStatus();ctx.textAlign='right';ctx.fillStyle=sc;ctx.fillText(st,W-12,H-8);ctx.textAlign='left'}}
+  const tp=townPick();if(tp&&!panelOpen&&!(PANTS.on&&PANTS.stop)){const pr=townPrompt(tp);ctx.font='24px VT323,monospace';ctx.textAlign='center';const w=ctx.measureText(pr).width+20;ctx.fillStyle='rgba(10,6,20,.85)';const hx=clamp(TP.x*32,w/2+8,W-w/2-8),hy=TP.y*32+20;ctx.fillRect(hx-w/2,hy,w,28);ctx.fillStyle='#ffd84a';ctx.fillText(pr,hx,hy+21);ctx.textAlign='left'} // under the hero's feet, so speech bubbles stay readable
+  if(!panelOpen){const g=fmt(S.gold)+' gold';ctx.font='30px VT323,monospace';ctx.textAlign='left';const w=ctx.measureText(g).width+48; // all the gold you have, top left
+    ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(8,8,w,38);
+    ctx.fillStyle='#14101c';ctx.beginPath();ctx.arc(26,27,10,0,7);ctx.fill();ctx.fillStyle='#c89a2a';ctx.beginPath();ctx.arc(26,27,8,0,7);ctx.fill();ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.arc(25,26,6,0,7);ctx.fill();
+    ctx.fillText(g,44,36)}
   let ty=110;ctx.textAlign='center';for(let i=toasts.length-1;i>=0;i--){const q=toasts[i];ctx.globalAlpha=clamp(q.life,0,1);ctx.font='24px VT323,monospace';ctx.fillStyle='#000';ctx.fillText(q.t,W/2+1,ty+1);ctx.fillStyle=q.c;ctx.fillText(q.t,W/2,ty);ty+=24;ctx.globalAlpha=1}ctx.textAlign='left';
   if(TP.fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,TP.fade*3)})`;ctx.fillRect(0,0,W,H)}}
 
