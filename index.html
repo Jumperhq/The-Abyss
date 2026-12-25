@@ -2345,7 +2345,7 @@ const TREES=[[3,14.6],[5.8,14.2],[24.2,14.2],[27,14.6],[.9,3],[9.6,2.6],[20.4,2.
 const LAMPS=[[11.6,7],[18.4,7],[11.6,12],[18.4,12]];
 const BENCH={x:15,y:11.95,w:2.1}; // just below the fountain, facing down toward the trainer
 let TP={x:15,y:5.3,face:1,walk:0,stepT:0,block:'deep',fade:0,moving:false};
-let townBg=null,treeCv=null,cliffCv=null;
+let townBg=null,treeCv=null,cliffCv=null,emberCv=null;
 /* town combat: same swing/shot as the Abyss, just for show (nothing to hit but walls and the fountain) */
 let TR={aim:0,face:1,swing:null,recoil:0,atkCD:0,pwCD:0,proj:[],fx:[]};
 function townAttack(pw){const W=curW(),ranged=!!W.ranged,a=TR.aim;if(pw)TR.pwCD=RT.powerCD;TR.atkCD=W.cd/hasteMul();
@@ -2460,15 +2460,23 @@ function mkCliff(){const c=document.createElement('canvas');c.width=272;c.height
   x.strokeStyle='#4a4458';x.lineWidth=2;for(const y of[98,118]){x.beginPath();x.moveTo(cx-57,y);x.lineTo(cx-38,y);x.moveTo(cx+38,y);x.lineTo(cx+57,y);x.stroke()} // joints in the uprights
   const g=x.createLinearGradient(0,40,0,140);g.addColorStop(0,'#000');g.addColorStop(.7,'#05020a');g.addColorStop(1,'#1a0a24');x.fillStyle=O;arch(36);x.fill();x.fillStyle=g;arch(34);x.fill();
   ['#1e1230','#2a1a40','#382652'].forEach((col,i)=>P(col,cx-30+i*4,116+i*8,60-i*8,3)); // steps sinking into the dark
-  // the name, chiselled into the band and following the curve: a dark cut with light catching its lower edge
-  const GL={T:[[0,0,8,0],[4,0,4,12]],H:[[0,0,0,12],[8,0,8,12],[0,6,8,6]],E:[[8,0,0,0,0,12,8,12],[0,6,6,6]],A:[[0,12,4,0,8,12],[1.6,8,6.4,8]],B:[[0,0,0,12,6,12,8,10,8,8,6,6,0,6],[0,0,5,0,7,1.5,7,4.5,5,6]],Y:[[0,0,4,6,8,0],[4,6,4,12]],S:[[8,1.5,6.5,0,1.5,0,0,1.5,0,4.5,1.5,6,6.5,6,8,7.5,8,10.5,6.5,12,1.5,12,0,10.5]]};
-  const cut=(ch,px,py,rot)=>{for(const[col,o,lw]of[['#d8d2e6',1.5,2.4],['#120c18',0,2.6]]){x.save();x.translate(px+o*.6,py+o);x.rotate(rot);x.translate(-4,-6);x.strokeStyle=col;x.lineWidth=lw;x.lineCap='square';x.lineJoin='miter';x.miterLimit=3;
-    for(const q of GL[ch]){x.beginPath();x.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)x.lineTo(q[i],q[i+1]);x.stroke()}x.restore()}};
-  const TR_=47.5+AD,top=Math.acos(AD/TR_);cut('A',cx,AY-Math.sin(top)*TR_+1,0); // the A sits on the point
-  [['E',2.05],['H',3.05],['T',4.05]].forEach(([ch,n])=>{const a=top-n*.29;cut(ch,cx+AD-Math.cos(a)*TR_,AY-Math.sin(a)*TR_,a-Math.PI/2)});
-  [['B',1.05],['Y',2.05],['S',3.05],['S',4.05]].forEach(([ch,n])=>{const a=top-n*.29;cut(ch,cx-AD+Math.cos(a)*TR_,AY-Math.sin(a)*TR_,Math.PI/2-a)});
-  // vines: down the wall beside the arch and a few strands over the mouth, clear of the lettering
-  for(const[vx,y0,len]of[[cx-63,10,44],[cx+62,8,52],[cx-54,8,16],[cx+52,8,18],[cx-20,46,18],[cx+16,43,26]]){for(let y=y0;y<y0+len;y+=2){const w=Math.sin(y*.3+vx)*1.5;P('#2f5a32',vx+w,y,2,2);if(sr()<.3)P('#3e7040',vx+w+(sr()<.5?-2:2),y,2,2)}}
+  // the name, hacked into the band and following the curve: jagged claw-cut letters, light on the lower edge, an ember-red core that smoulders (see drawCliff)
+  const mir=q=>q.map((v,i)=>i%2?v:10-v),stem=[-.2,-.5,2.8,1,2.6,13,0,14.5],hL=[-.5,-1,2.6,1,2.5,12,.5,16,0,11],yL=[-1.2,-1.5,2.6,.5,6,7,5,9,3.8,8],aL=[5,-2,6.2,1.5,2.7,12,-1.2,16,0,11.5];
+  const GL={T:[[-1.2,4,0,0,10,0,11.2,4,8,2.7,6.5,2.8,6.1,10,5,17,3.9,10,3.5,2.8,2,2.7]],H:[hL,mir(hL),[1.5,6,5,7,8.5,5.6,8.5,8,5,9.2,1.5,8.2]],
+    E:[stem,[1,0,7,.2,10.6,-1.4,8.5,2.8,2,2.8],[2,5.9,6,5.9,8.8,4.8,6.5,8.2,2,8.2],[1,11.6,7,11.6,10.8,9.4,8.6,14.2,0,14.5]],A:[aL,mir(aL),[1.8,8,5,8.8,8.2,8,7.8,10,5,11.6,2.2,10]],
+    B:[stem,[1,0,6.5,0,9.5,2.8,8.5,5.6,5.5,7,2,7,2,4.9,5,4.9,6.6,3.5,5.4,2.3,2,2.3],[2,6.2,6.5,6.2,10.4,9.2,9,12.6,5.5,14.6,0,14.5,2,12.2,5,12.2,7,10.4,5.4,8.5,2,8.5]],Y:[yL,mir(yL),[3.7,6.5,6.3,6.5,6.1,12,5,17,3.9,12]],
+    S:[[10.8,-1.4,9,3.5,7,2.5,3.8,2.5,3,4,4,5.4,8,6.6,10,9,9.4,12.4,6.5,14.4,2,14.2,-1.2,16,.6,10.6,2.6,12,6,12,7,10.2,6,8.8,2,7.4,.2,5,.8,1.6,3.4,0,8,.2]]};
+  const put=(k,ch,px,py,rot)=>{k.translate(px,py);k.rotate(rot);k.translate(-5,-7);k.beginPath();for(const q of GL[ch]){k.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)k.lineTo(q[i],q[i+1]);k.closePath()}};
+  const TR_=47.5+AD,top=Math.acos(AD/TR_),NAME=[['A',cx,AY-Math.sin(top)*TR_+.5,0]]; // the A sits on the point
+  [['E',2.05],['H',3.05],['T',4.05]].forEach(([ch,n])=>{const a=top-n*.29;NAME.push([ch,cx+AD-Math.cos(a)*TR_,AY-Math.sin(a)*TR_,a-Math.PI/2])});
+  [['B',1.05],['Y',2.05],['S',3.05],['S',4.05]].forEach(([ch,n])=>{const a=top-n*.29;NAME.push([ch,cx-AD+Math.cos(a)*TR_,AY-Math.sin(a)*TR_,Math.PI/2-a])});
+  x.lineWidth=1;x.strokeStyle='#2a2434';for(const[,px,py,rot]of NAME){x.save();x.translate(px,py);x.rotate(rot);for(const d of[-1,1]){let a=d*(3+sr()*3),b=d*6;x.beginPath();x.moveTo(a,b);for(let i=0;i<3;i++){a+=(sr()-.5)*5;b+=d*1.5;x.lineTo(a,b)}x.stroke()}x.restore()} // cracks split the stone around each cut
+  for(const[ch,px,py,rot]of NAME){x.save();put(x,ch,px+.8,py+1.6,rot);x.fillStyle='#d8d2e6';x.fill();x.restore();x.save();put(x,ch,px,py,rot);x.fillStyle=x.strokeStyle='#0c060e';x.lineWidth=.5;x.fill();x.stroke();x.restore()}
+  emberCv=document.createElement('canvas');emberCv.width=272;emberCv.height=144;const em=emberCv.getContext('2d');
+  for(const[ch,px,py,rot]of NAME){em.save();put(em,ch,px,py,rot);em.fillStyle='#ff2a22';em.fill();em.globalCompositeOperation='destination-out';em.lineWidth=1.7;em.stroke();em.restore()} // only the deepest part of each cut glows, its walls stay black
+  // vines: thick on the wall and pillars, down the uprights and over the mouth, clear of the lettering
+  for(const[vx,y0,len]of[[cx-63,8,50],[cx+62,8,58],[cx-54,8,16],[cx+52,8,18],[cx-68,8,30],[cx+69,8,26],[cx-104,8,62],[cx+103,8,48],[cx-120,8,34],[cx+119,8,40],[cx-57,92,40],[cx+56,84,50],[cx+48,104,26],[cx-24,49,22],[cx-16,43,12],[cx+16,43,28],[cx+25,50,16]]){
+    for(let y=y0;y<y0+len;y+=2){const w=Math.sin(y*.3+vx)*1.5;P('#2f5a32',vx+w,y,2,2);if(sr()<.4){const d=sr()<.5?-3:2;P('#3e7040',vx+w+d,y,3,2);if(sr()<.4)P('#5a8a4a',vx+w+d,y,1,1)}}}
   // two hooded statues
   for(const sxp of[cx-86,cx+86]){const S=(col,a,b,w,h)=>P(col,sxp+a,b,w,h);
     S(O,-19,124,38,14);S('#5e586c',-18,125,36,12);S('#7a7488',-18,125,36,3);S(O,-18,130,36,1); // pedestal
@@ -2504,6 +2512,7 @@ function drawBld(b,t){ctx.drawImage(b.cv,b.x*32-12,b.y*32-24);
 function drawCliff(t){ctx.drawImage(cliffCv,CLIFF.x*32-8,-8);const cx=480;
   // a slow red-violet glow breathes in the dark doorway
   const pu=.5+.5*Math.sin(t*1.3);ctx.fillStyle=`rgba(120,20,60,${(.12+.14*pu).toFixed(3)})`;ctx.beginPath();ctx.ellipse(cx,112,22,16,0,0,7);ctx.fill();
+  ctx.globalAlpha=.4+.45*pu;ctx.drawImage(emberCv,CLIFF.x*32-8,-8);ctx.globalAlpha=1; // the carved name smoulders with it
   // torches on the pillars
   for(const tx of[cx-118,cx+118]){ctx.fillStyle='#14101c';ctx.fillRect(tx-3,80,6,16);ctx.fillStyle='#5a3a22';ctx.fillRect(tx-2,81,4,14);ctx.fillStyle='#14101c';ctx.fillRect(tx-5,76,10,5);ctx.fillStyle='#3a3640';ctx.fillRect(tx-4,77,8,3);
     const f=Math.sin(t*14+tx)*1.5;ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.ellipse(tx,66+f*.3,5,8+f,0,0,7);ctx.fill();ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.ellipse(tx,68,2.5,4+f*.5,0,0,7);ctx.fill()}}
