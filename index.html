@@ -2439,7 +2439,8 @@ function mkTree(){const c=document.createElement('canvas');c.width=56;c.height=6
   [[16,30,11],[40,30,11],[28,20,14],[20,14,8],[36,14,8]].forEach(([a,b,r])=>{x.fillStyle='#2a5230';x.beginPath();x.arc(a,b,r,0,7);x.fill()});
   [[13,26,5],[25,14,6],[35,10,4],[37,26,5]].forEach(([a,b,r])=>{x.fillStyle='#3e7040';x.beginPath();x.arc(a,b,r,0,7);x.fill()});
   return c}
-/* The Abyss entrance: an old mossy temple wall with a pointed black doorway, guarded by two hooded stone statues gripping swords */
+/* The Abyss entrance: an old mossy temple wall with a pointed black doorway, guarded by two hooded stone statues gripping swords.
+   Its name is carved into the arch, drawn stroke by stroke so it never waits for a font to load */
 function mkCliff(){const c=document.createElement('canvas');c.width=272;c.height=144;const x=c.getContext('2d');let sd=31;const sr=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const O='#14101c',P=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a|0,b|0,w|0,h|0)},cx=136;
   // wall of big weathered blocks
@@ -2451,19 +2452,25 @@ function mkCliff(){const c=document.createElement('canvas');c.width=272;c.height
   // moss creeping over the top and down the stones
   for(let i=0;i<70;i++){const a=6+sr()*260,w=4+sr()*12;P(sr()<.5?'#2f5a32':'#3e7040',a,0,w,2+sr()*7)}
   for(let i=0;i<22;i++){const a=8+sr()*256,y=10+sr()*110;P(sr()<.5?'#2f5a32':'#24442a',a,y,4+sr()*8,2)}
-  // pointed arch: outer stone frame, carved voussoirs, then the black mouth
-  const arch=(w,base,top)=>{x.beginPath();x.moveTo(cx-w,140);x.lineTo(cx-w,base);x.quadraticCurveTo(cx-w,base-(base-top)*.75,cx,top);x.quadraticCurveTo(cx+w,base-(base-top)*.75,cx+w,base);x.lineTo(cx+w,140);x.closePath()};
-  x.fillStyle=O;arch(42,84,22);x.fill();x.fillStyle='#6e687e';arch(39,84,25);x.fill();x.fillStyle='#857f94';arch(39,84,25);x.save();x.clip();x.fillRect(cx-39,0,6,140);x.restore();
-  x.strokeStyle=O;x.lineWidth=2;for(let y=96;y<140;y+=12){x.beginPath();x.moveTo(cx-39,y);x.lineTo(cx-28,y);x.moveTo(cx+28,y);x.lineTo(cx+39,y);x.stroke()}
-  for(let i=1;i<6;i++){const k=i/6;for(const sgn of[-1,1]){const ax=cx+sgn*(39-k*k*39*.95),ay=84-(84-25)*Math.sqrt(k)*.98;x.beginPath();x.moveTo(ax,ay);x.lineTo(ax-sgn*10,ay+6);x.stroke()}}
-  const g=x.createLinearGradient(0,40,0,140);g.addColorStop(0,'#000');g.addColorStop(.7,'#05020a');g.addColorStop(1,'#1a0a24');x.fillStyle=O;arch(29,88,38);x.fill();x.fillStyle=g;arch(27,88,40);x.fill();
-  ['#1e1230','#2a1a40','#382652'].forEach((col,i)=>P(col,cx-24+i*3,116+i*8,48-i*6,3)); // steps sinking into the dark
-  // keystone with a carved rune
-  P(O,cx-8,14,16,18);P('#8a84a0',cx-7,15,14,16);P('#a8a2bc',cx-7,15,14,3);P('#3a1420',cx-1,18,2,10);P('#3a1420',cx-4,21,8,2);
-  // vines hanging across the arch
-  for(const[vx,len]of[[cx-30,40],[cx-14,30],[cx+6,52],[cx+24,34],[cx-46,26],[cx+44,30]]){for(let y=24;y<24+len;y+=2){const w=Math.sin(y*.3+vx)*1.5;P('#2f5a32',vx+w,y,2,2);if(sr()<.3)P('#3e7040',vx+w+(sr()<.5?-2:2),y,2,2)}}
+  // pointed arch: a wide band of dressed stone around the black mouth. Each side is an arc centred AD past the middle, so they meet in a point
+  const AY=80,AD=8,arch=r=>{const h=Math.acos(AD/(r+AD));x.beginPath();x.moveTo(cx-r,140);x.lineTo(cx-r,AY);x.arc(cx+AD,AY,r+AD,Math.PI,Math.PI+h);x.arc(cx-AD,AY,r+AD,-h,0);x.lineTo(cx+r,140);x.closePath()};
+  const ring=(r,col)=>{x.fillStyle=col;arch(r);x.fill()};
+  ring(61,O);ring(59,'#a49eb6');ring(57,'#7d778d');ring(38,'#5a5468');ring(36,O);
+  x.save();arch(57);x.clip();for(let i=0;i<90;i++){const a=cx-58+sr()*116,y=12+sr()*126;P(sr()<.5?'#867f96':'#746e84',a,y,2+sr()*4,2)}x.restore(); // weathering
+  x.strokeStyle='#4a4458';x.lineWidth=2;for(const y of[98,118]){x.beginPath();x.moveTo(cx-57,y);x.lineTo(cx-38,y);x.moveTo(cx+38,y);x.lineTo(cx+57,y);x.stroke()} // joints in the uprights
+  const g=x.createLinearGradient(0,40,0,140);g.addColorStop(0,'#000');g.addColorStop(.7,'#05020a');g.addColorStop(1,'#1a0a24');x.fillStyle=O;arch(36);x.fill();x.fillStyle=g;arch(34);x.fill();
+  ['#1e1230','#2a1a40','#382652'].forEach((col,i)=>P(col,cx-30+i*4,116+i*8,60-i*8,3)); // steps sinking into the dark
+  // the name, chiselled into the band and following the curve: a dark cut with light catching its lower edge
+  const GL={T:[[0,0,8,0],[4,0,4,12]],H:[[0,0,0,12],[8,0,8,12],[0,6,8,6]],E:[[8,0,0,0,0,12,8,12],[0,6,6,6]],A:[[0,12,4,0,8,12],[1.6,8,6.4,8]],B:[[0,0,0,12,6,12,8,10,8,8,6,6,0,6],[0,0,5,0,7,1.5,7,4.5,5,6]],Y:[[0,0,4,6,8,0],[4,6,4,12]],S:[[8,1.5,6.5,0,1.5,0,0,1.5,0,4.5,1.5,6,6.5,6,8,7.5,8,10.5,6.5,12,1.5,12,0,10.5]]};
+  const cut=(ch,px,py,rot)=>{for(const[col,o,lw]of[['#d8d2e6',1.5,2.4],['#120c18',0,2.6]]){x.save();x.translate(px+o*.6,py+o);x.rotate(rot);x.translate(-4,-6);x.strokeStyle=col;x.lineWidth=lw;x.lineCap='square';x.lineJoin='miter';x.miterLimit=3;
+    for(const q of GL[ch]){x.beginPath();x.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)x.lineTo(q[i],q[i+1]);x.stroke()}x.restore()}};
+  const TR_=47.5+AD,top=Math.acos(AD/TR_);cut('A',cx,AY-Math.sin(top)*TR_+1,0); // the A sits on the point
+  [['E',2.05],['H',3.05],['T',4.05]].forEach(([ch,n])=>{const a=top-n*.29;cut(ch,cx+AD-Math.cos(a)*TR_,AY-Math.sin(a)*TR_,a-Math.PI/2)});
+  [['B',1.05],['Y',2.05],['S',3.05],['S',4.05]].forEach(([ch,n])=>{const a=top-n*.29;cut(ch,cx-AD+Math.cos(a)*TR_,AY-Math.sin(a)*TR_,Math.PI/2-a)});
+  // vines: down the wall beside the arch and a few strands over the mouth, clear of the lettering
+  for(const[vx,y0,len]of[[cx-63,10,44],[cx+62,8,52],[cx-54,8,16],[cx+52,8,18],[cx-20,46,18],[cx+16,43,26]]){for(let y=y0;y<y0+len;y+=2){const w=Math.sin(y*.3+vx)*1.5;P('#2f5a32',vx+w,y,2,2);if(sr()<.3)P('#3e7040',vx+w+(sr()<.5?-2:2),y,2,2)}}
   // two hooded statues
-  for(const sxp of[cx-72,cx+72]){const S=(col,a,b,w,h)=>P(col,sxp+a,b,w,h);
+  for(const sxp of[cx-86,cx+86]){const S=(col,a,b,w,h)=>P(col,sxp+a,b,w,h);
     S(O,-19,124,38,14);S('#5e586c',-18,125,36,12);S('#7a7488',-18,125,36,3);S(O,-18,130,36,1); // pedestal
     for(let y=52;y<125;y++){const hw=(11+(y-52)*.09)|0;S(O,-hw-1,y,hw*2+2,1);S('#6e687e',-hw,y,hw*2,1);S('#827c92',-hw,y,3,1);S('#4e4860',hw-3,y,3,1)} // robe
     for(const fx of[-7,-3,3,7])S('#4e4860',fx,76,1,48); // folds
@@ -2499,8 +2506,7 @@ function drawCliff(t){ctx.drawImage(cliffCv,CLIFF.x*32-8,-8);const cx=480;
   const pu=.5+.5*Math.sin(t*1.3);ctx.fillStyle=`rgba(120,20,60,${(.12+.14*pu).toFixed(3)})`;ctx.beginPath();ctx.ellipse(cx,112,22,16,0,0,7);ctx.fill();
   // torches on the pillars
   for(const tx of[cx-118,cx+118]){ctx.fillStyle='#14101c';ctx.fillRect(tx-3,80,6,16);ctx.fillStyle='#5a3a22';ctx.fillRect(tx-2,81,4,14);ctx.fillStyle='#14101c';ctx.fillRect(tx-5,76,10,5);ctx.fillStyle='#3a3640';ctx.fillRect(tx-4,77,8,3);
-    const f=Math.sin(t*14+tx)*1.5;ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.ellipse(tx,66+f*.3,5,8+f,0,0,7);ctx.fill();ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.ellipse(tx,68,2.5,4+f*.5,0,0,7);ctx.fill()}
-  signBoard(480,18,'THE ABYSS','#ff9a2e')}
+    const f=Math.sin(t*14+tx)*1.5;ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.ellipse(tx,66+f*.3,5,8+f,0,0,7);ctx.fill();ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.ellipse(tx,68,2.5,4+f*.5,0,0,7);ctx.fill()}}
 function drawFountain(t){const cx=FOUNT.x*32,cy=FOUNT.y*32,rx=FOUNT.rx*32,ry=FOUNT.ry*32,E=(x,y,a,b,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fill()};
   E(cx+4,cy+10,rx+6,ry+4,'rgba(0,0,0,.35)');E(cx,cy+7,rx+3,ry+3,'#14101c');E(cx,cy+7,rx,ry,'#5e5868');E(cx,cy,rx+3,ry+3,'#14101c');E(cx,cy,rx,ry,'#9a94a8');E(cx,cy-1,rx-2,ry-2,'#aaa4b8');
   const wrx=rx-9,wry=ry-8,g=ctx.createRadialGradient(cx,cy-8,4,cx,cy,wrx);g.addColorStop(0,'#5ab0ff');g.addColorStop(1,'#1e4a9a');E(cx,cy,wrx+2,wry+2,'#14101c');E(cx,cy,wrx,wry,g);
