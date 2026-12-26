@@ -598,12 +598,42 @@ const gemChips=o=>GEMS.filter(g=>o[g.k]).reverse().map(g=>`<span style="white-sp
 /* 'sell all but epic and legendary': Epic, Legendary (and Mythic) items stay in your pack */
 const keepEpic=it=>it.rar>=3;
 const SAVEKEY='deep101-save-v1';
-const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,smith25:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0});
+const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,smith25:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0,time:0,hc:0});
 let S=newS();
-function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const j=localStorage.getItem(SAVEKEY);if(j){const js=JSON.parse(j);if(!js.cps){js.cps=[];js.cpLegacy=js.deepest||1} /* saves from before floor-4 bosses keep the start points they already had */if(!js.smithDisc){js.smithDisc=1;for(const it of js.smith||[])if(it&&it.price)it.price=Math.round(it.price*.6)}if(!js.epicBuff)js.epicBuff=0;if(!js.legNerf)js.legNerf=0;if(!js.legArmor)js.legArmor=0; // legendary weapons lose 10% once // older saves: epic gear gets its +10% once in migrate
+/* Save slots. Slot 1 keeps the original key, so a save from before slots is simply slot 1.
+   SLOT is the slot being played, 0 when there is none (then nothing is written). */
+const SLOT_N=3,SLOTK='deep101-slot',RECK='deep101-records-v1';
+const slotKey=n=>n===1?SAVEKEY:SAVEKEY+'-s'+n;
+let SLOT=0;
+function save(){if(!SLOT)return;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(S))}catch(e){}}
+function useSlot(n){SLOT=n;try{localStorage.setItem(SLOTK,n)}catch(e){}}
+/* what is in a slot, without loading it: null when empty, {bad:1} when it can't be read */
+function peekSlot(n){try{const j=localStorage.getItem(slotKey(n));if(!j)return null;try{return JSON.parse(j)||{bad:1}}catch(e){return{bad:1}}}catch(e){return null}}
+const slotList=()=>Array.from({length:SLOT_N},(_,i)=>i+1);
+/* load the slot played last, or else the first one that works. The sound setting stays as it is. */
+function loadLast(){let l=1;try{l=+localStorage.getItem(SLOTK)||1}catch(e){}SLOT=0;for(const n of[l,...slotList()])if(load(n))return true;const m=S.mute;S=newS();if(m)S.mute=m;return false}
+function dropSlot(n){try{localStorage.removeItem(slotKey(n))}catch(e){}if(SLOT===n)SLOT=0}
+/* Records shared by every slot: whether the game was ever beaten (unlocks hardcore) and the best clear times. */
+let REC={won:false,runs:[]};
+const REC_MAX=10;
+function saveRec(){try{localStorage.setItem(RECK,JSON.stringify(REC))}catch(e){}}
+function loadRec(){try{const j=JSON.parse(localStorage.getItem(RECK)||'null');if(j)REC={won:!!j.won,runs:Array.isArray(j.runs)?j.runs:[]}}catch(e){}
+  if(!REC.won&&slotList().some(n=>(peekSlot(n)||{}).won)){REC.won=true;saveRec()}} // a save that already beat the game counts
+const timeText=s=>{s=Math.floor(s||0);const p=n=>String(n).padStart(2,'0');return Math.floor(s/3600)+':'+p(Math.floor(s/60)%60)+':'+p(s%60)};
+const recList=hc=>REC.runs.filter(r=>!!r.hc===!!hc).sort((a,b)=>a.t-b.t).slice(0,REC_MAX);
+/* THE place where the game is won. Call it once when the last boss dies: it records the time, unlocks hardcore, saves,
+   and returns the lines to show in the victory panel. */
+function recordWin(){const first=!S.won;let h='';S.won=true;
+  if(R){R.dying=false;R.poison=null;R.hp=Math.max(1,R.hp);R.invul=Math.max(R.invul,3)} // a last hit landing with the killing blow can't take the win away
+  if(first){const unlock=!REC.won;REC.won=true;
+    if(S.noTime)h='<div class="center dim">This save began before the game kept time, so it has no clear time. Your next new game will.</div>';
+    else{const run={t:Math.floor(S.time),hc:S.hc?1:0,d:S.deaths,at:Date.now()};S.clearT=run.t;REC.runs.push(run);const place=recList(run.hc).indexOf(run)+1;REC.runs=[...recList(0),...recList(1)];
+      h=`<div class="center">${S.hc?'<span class="red">HARDCORE</span> clear':'Clear'} time <span class="gold">${timeText(run.t)}</span>${place===1?' <span class="grn">NEW BEST TIME!</span>':place?` <span class="dim">(number ${place} on your best times)</span>`:''}</div>`}
+    if(unlock)h+='<div class="center red">HARDCORE MODE UNLOCKED! Find it under New Game.</div>';saveRec()}
+  save();return h}
+function load(n){try{const j=localStorage.getItem(slotKey(n));if(j){const js=JSON.parse(j);if(js.time==null){js.time=0;js.noTime=1} /* saves from before the clock can't have a fair clear time */if(!js.cps){js.cps=[];js.cpLegacy=js.deepest||1} /* saves from before floor-4 bosses keep the start points they already had */if(!js.smithDisc){js.smithDisc=1;for(const it of js.smith||[])if(it&&it.price)it.price=Math.round(it.price*.6)}if(!js.epicBuff)js.epicBuff=0;if(!js.legNerf)js.legNerf=0;if(!js.legArmor)js.legArmor=0; // legendary weapons lose 10% once // older saves: epic gear gets its +10% once in migrate
 if(!js.smithHalf){js.smithHalf=1;for(const it of js.smith||[])if(it&&it.price)it.price=Math.max(1,Math.round(it.price/2))} // gear already on the shelf gets the half price too // stock already on the shelves gets the discount too
-    S=Object.assign(newS(),js);if(S.cgold){S.gold+=S.cgold;S.cgold=0}S.gems=S.gems||{};migrate();return true}}catch(e){}return false}
+    S=Object.assign(newS(),js);if(S.cgold){S.gold+=S.cgold;S.cgold=0}S.gems=S.gems||{};migrate();useSlot(n);return true}}catch(e){}return false}
 /* Alchemist buffs: bought in town, last for your next trip down (cleared when you come back or die). */
 const BUFFS=[{k:'might',n:'Elixir of Might',d:'+25% attack',c:60,col:'#ffb04a'},{k:'iron',n:'Ironskin Tonic',d:'+25% defense',c:60,col:'#6ab0ff'},{k:'vigor',n:'Vigor Draught',d:'+20% max HP',c:60,col:'#ff5a64'},
   {k:'eagle',n:'Eagle Eye',d:'+10% crit chance',c:50,col:'#ffd84a'},{k:'regen',n:'Troll Blood',d:'heal 1% max HP on every kill',c:50,col:'#7be08a'},{k:'regen2',n:'Troll King\'s Blood',d:'heal 2% max HP on every kill',c:50,col:'#3ec86a'},{k:'regen3',n:'Troll Ancestor\'s Blood',d:'heal 4% max HP on every kill',c:50,col:'#1ea84a'},{k:'swift',n:'Quicksilver',d:'+30% walking speed',c:30,col:'#5ae6ff'},
@@ -1518,7 +1548,7 @@ function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX
   if(m.guard&&m.guard.guards.every(g=>g.dead)){SFX.chime();toast('The treasure chest is unsealed!','#ffd84a')}
   if(e.boss){const heart=R.f!==MAXF||e.name==='The Abyss Heart';if(heart)R.F.bossDead=true;SFX.victory(true);R.shake=.5; // floor 101: only the Abyss Heart ends the run
     if(isBossF(f)){S.cps=S.cps||[];const cp=f+1;if(!S.cps.includes(cp)&&cp>(S.cpLegacy||0)){S.cps.push(cp);setTimeout(()=>toast('Start point unlocked: you can now begin runs on floor '+cp+'!','#5ae6ff'),400)}}
-    if(R.f===MAXF&&heart){S.won=true;save();ui(`<div class="pnl" style="width:560px"><h1>VICTORY</h1><h2 class="grn">THE ABYSS HEART IS SILENT. THE WARLOCK'S POWER IS BROKEN!</h2><div class="center"><img src="${sprLove.toDataURL()}" style="width:96px;height:96px;image-rendering:pixelated"><br><span style="color:#ff8ab0">At the bottom of the Abyss you find her, still bound in the Warlock's ropes.<br>You cut her free. She throws her arms around you. You came all this way for her, and she knew you would.</span></div><div class="center"><button class="btn go" data-a="close">CONTINUE</button></div></div>`)}
+    if(R.f===MAXF&&heart){const wh=recordWin();ui(`<div class="pnl" style="width:560px"><h1>VICTORY</h1><h2 class="grn">THE ABYSS HEART IS SILENT. THE WARLOCK'S POWER IS BROKEN!</h2><div class="center"><img src="${sprLove.toDataURL()}" style="width:96px;height:96px;image-rendering:pixelated"><br><span style="color:#ff8ab0">At the bottom of the Abyss you find her, still bound in the Warlock's ropes.<br>You cut her free. She throws her arms around you. You came all this way for her, and she knew you would.</span></div>${wh}<div class="center"><button class="btn go" data-a="close">CONTINUE</button></div></div>`)}
     else toast(e.name+(R.f===MAXF?' is slain!':' is slain! The stairs down are unsealed.'),'#7be08a')}
   save()}
 /* imp death fire: burns for 2 seconds, singes you twice a second while you stand in it */
@@ -1627,7 +1657,12 @@ function drawPlayerWeapon(px,py,t){const a=R.aim||0,ranged=wpnRanged(),w=S.gear.
     else if(w&&w.blunt){ctx.fillStyle='#14101c';ctx.fillRect(5,-2.5,20,5);ctx.fillStyle='#8a5a2b';ctx.fillRect(6,-1.5,16,3);ctx.fillStyle='#14101c';ctx.fillRect(20,-7,11,14);ctx.fillStyle='#9aa0b8';ctx.fillRect(21,-6,9,12);ctx.fillStyle='#d8dcee';ctx.fillRect(21,-6,9,2);ctx.fillStyle=rc;ctx.fillRect(18,-3,2,6);ctx.fillRect(31,-1,2,2)}
     else{ctx.fillStyle='#14101c';ctx.fillRect(6,-3,w?24:9,6);ctx.fillStyle=w?'#d8dcee':'#f0c9a0';ctx.fillRect(w?10:7,-2,w?20:7,4);if(w){ctx.fillStyle='#fff';ctx.fillRect(10,-2,20,1);ctx.fillStyle=rc;ctx.fillRect(8,-5,3,10);ctx.fillStyle='#8a5a2b';ctx.fillRect(4,-1.5,4,3)}}}
   ctx.restore()}
-function lose(){SFX.death();const n=S.inv.length,keep=Math.round(n*.2);const sh=[...S.inv].sort(()=>Math.random()-.5);const kept=sh.slice(0,keep);const lostN=n-keep;
+/* hardcore: death erases the save at once, so closing the game can't bring it back */
+function loseHard(){SFX.death();const n=SLOT,f=R.f,m=S.mute;S.deaths++;dropSlot(n);
+  B=null;mouse.down=false;state='dead';
+  ui(`<div class="pnl" style="width:560px"><h1 class="red">HARDCORE RUN OVER</h1><div class="center">You fell on floor <span class="gold">${f}</span> after <span class="gold">${timeText(S.time)}</span> and ${fmt(S.kills)} kills.<br><span class="red">Everything is gone. You start again from nothing.</span></div><div class="center"><button class="btn go" data-a="hcagain" data-i="${n}">START AGAIN</button><button class="btn" data-a="totitle">MAIN MENU</button></div></div>`);
+  R=null;S=newS();if(m)S.mute=m}
+function lose(){if(S.hc){loseHard();return}SFX.death();const n=S.inv.length,keep=Math.round(n*.2);const sh=[...S.inv].sort(()=>Math.random()-.5);const kept=sh.slice(0,keep);const lostN=n-keep;
   const lostG={},keptG={};for(const k in S.gems){const n=S.gems[k];if(!n)continue;const l=Math.round(n*.8);lostG[k]=l;keptG[k]=n-l}const gn=gemCount(S.gems),gl=gemCount(lostG);S.gems=keptG;S.inv=kept;S.deaths++;R.poison=null;
   B=null;mouse.down=false;state='dead';save();
   ui(`<div class="pnl" style="width:560px"><h1 class="red">YOU DIED</h1><div class="center">Lost <span class="red">${lostN}</span> of ${n} backpack items and <span class="red">${gl}</span> of ${gn} gems (80%).<br>Equipped gear and banked gold are safe.<br><span class="grn">Kept ${keep} item(s) and ${gn-gl} gem(s).</span></div><div class="center"><button class="btn go" data-a="totown">WAKE UP IN TOWN</button></div></div>`);
@@ -1961,7 +1996,7 @@ function charUI(refresh){if(S.tut===2){S.tut=0;heroHint=true;CSEL='weapon';save(
   const badge=(a,cls)=>a.map(([n,d])=>`<span class="cs-badge ${cls}" title="${d}">${n}</span>`).join('')||'<span class="dim">None</span>';
   const hpNow=R?Math.ceil(R.hp):ps.maxhp;
   ui(`<div class="pnl cs" style="width:920px;padding:10px 14px">
-  <div class="cs-head"><h1>HERO</h1><span class="dim">Floor ${R?R.f:'town'} · deepest ${S.deepest} · ${fmt(S.kills)} kills</span><button class="btn" data-a="charclose" style="margin:0">CLOSE (C)</button></div>
+  <div class="cs-head"><h1>HERO</h1><span class="dim">Floor ${R?R.f:'town'} · deepest ${S.deepest} · ${fmt(S.kills)} kills · ${timeText(S.time)}${S.hc?' · <span class="red">HARDCORE</span>':''}</span><button class="btn" data-a="charclose" style="margin:0">CLOSE (C)</button></div>
   <div style="display:flex;gap:12px">
    <div class="cs-doll"><canvas id="dollcv" width="${DOLL_W}" height="${DOLL_H}"></canvas>${slots}<div class="cs-ilvl">ITEM LEVEL<b>${ilvl}</b> &nbsp;·&nbsp; ${set}/${SLOTS.length} equipped</div></div>
    <div class="cs-side">
@@ -2012,7 +2047,7 @@ function settingsUI(){if(panelKind!=='settings'){SET.from=state;SET.wait=null}co
   <div class="setrow"><span>All sound</span><button class="btn ${S.mute?'bad':'go'}" data-a="setmute">${S.mute?'MUTED':'ON'}</button></div>
   ${TOUCH.on?'<h2 style="margin-top:10px">CONTROLS</h2><div>Left thumb: touch and drag to walk.<br>ATTACK: hold it to hit the nearest enemy, or hold it and drag to aim yourself.<br>USE lights up next to stairs, doors and fountains.</div>':`<h2 style="margin-top:10px">KEY BINDS</h2><div class="dim" style="margin-bottom:6px">Click a key, then press the new one (Esc cancels). Arrow keys always move, Space always uses, Esc always closes.</div>
   ${Object.keys(KB_DEF).map(a=>`<div class="setrow"><span>${KB_NAME[a]}</span><button class="btn ${SET.wait===a?'go':''}" data-a="setkey" data-k="${a}">${SET.wait===a?'PRESS A KEY...':keyLabel(CFG.kb[a])}</button></div>`).join('')}`}
-  <div class="center" style="margin-top:8px">${TOUCH.on?'':'<button class="btn" data-a="setreset">RESET KEYS</button>'}<button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
+  <div class="center" style="margin-top:8px">${TOUCH.on?'':'<button class="btn" data-a="setreset">RESET KEYS</button>'}${state==='town'?'<button class="btn" data-a="totitle">SAVE AND QUIT TO MENU</button>':''}<button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
 function closeSettings(){SET.wait=null;const f=SET.from;SET.from=null;if(f==='title'||state==='title')titleUI();else if(state==='town')townUI();else clearUI()}
 $('#ui').addEventListener('input',e=>{const r=e.target.closest('[data-vol]');if(!r)return;const k=r.dataset.vol;CFG[k]=+r.value;saveCfg();const l=$('#vol-'+k);if(l)l.textContent=CFG[k]+'%'});
 $('#ui').addEventListener('change',e=>{const r=e.target.closest('[data-vol]');if(r&&r.dataset.vol==='sfx')SFX.click()});
@@ -2027,7 +2062,19 @@ function clearUI(){$('#ui').innerHTML='';panelOpen=false;panelKind='';heroHint=f
 /* ================= UI EVENTS ================= */
 $('#ui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i,k=b.dataset.k;if(!a.startsWith('b_'))SFX.click();
   switch(a){
-   case'new':S=newS();S.tut=1;save();T.tab='descend';startOpening();break;
+   case'new':HCSEL=false;if(!REC.won&&!slotList().some(peekSlot))newGame(1,false);else slotsUI('new');break;
+   case'saves':slotsUI('load');break;
+   case'hcsel':HCSEL=k==='1'&&REC.won;slotsUI('new');break;
+   case'slotnew':if(peekSlot(i))eraseUI(i,'new');else newGame(i,HCSEL);break;
+   case'slotnewok':newGame(i,HCSEL);break;
+   case'slotdel':eraseUI(i,'load');break;
+   case'slotdelok':dropSlot(i);if(!SLOT)loadLast();if(slotList().some(peekSlot))slotsUI('load');else titleUI();break;
+   case'slotplay':{const m=S.mute;save();if(!load(i)){toast('That save could not be read','#ff7a7a');loadLast();slotsUI('load');break}S.mute=m;if(S.introSeen)toTown();else startOpening();break}
+   case'slotback':slotsUI(k);break;
+   case'times':timesUI();break;
+   case'title':titleUI();break;
+   case'totitle':save();SET.from=null;SET.wait=null;T.shop=null;T.swap=null;state='title';if(!SLOT)loadLast();titleUI();break;
+   case'hcagain':newGame(i,true,true);break;
    case'cont':if(S.introSeen)toTown();else startOpening();break;
    case'tab':T.tab=b.dataset.t;T.swap=null;townUI();break;
    case'settings':settingsUI();break;
@@ -2077,6 +2124,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(panelKind==='settings'){if((k==='Escape'||act==='settings')&&!e.repeat)closeSettings();else if(act==='mute'&&!e.repeat){S.mute=!S.mute;save();if(!S.mute)unlockAudio();settingsUI()}return}
   if((act==='settings'||(k==='Escape'&&!panelOpen&&state!=='title'))&&!e.repeat&&!panelOpen&&(state==='explore'||state==='town')){settingsUI();return}
   if(act==='mute'&&!e.repeat){S.mute=!S.mute;save();if(!S.mute){unlockAudio();setTimeout(()=>SFX.reveal(2),60)}toast(S.mute?'Sound off':'Sound on','#c8c0e0');if(state==='town')townUI();return}
+  if(state==='title'&&k==='Escape'&&panelKind==='sub'){if(!e.repeat)titleUI();return}
   if(state==='chest'){if((act==='use'||k===' '||k==='Enter'||k==='Escape')&&!e.repeat)chestSkip();return}
   if(act==='char'&&(state==='explore'||state==='town')){if(panelKind==='char')closeChar();else if(state==='town'||!panelOpen)charUI();return}
   if(state==='town'&&k==='Escape'&&panelKind==='char'){closeChar();return}
@@ -2416,7 +2464,7 @@ function leaveShop(){const b=BLD.find(x=>x.k===T.shop);T.shop=null;T.swap=null;c
   if(b){TP.x=b.dx;TP.y=b.y+b.h+.8;TP.block=b.k;TP.face=1;TP.fade=.3}}
 /* starting floors: attuned waystones + every 5th floor you have reached in this save */
 function startFloors(){const f=new Set(S.wps);for(let i=5;i<=Math.min(S.cpLegacy||0,101);i+=5)f.add(i);for(const c of S.cps||[])f.add(c);return[...f].sort((a,b)=>a-b)}
-function deepUI(){ui(`<div class="pnl" style="width:600px"><h1 style="font-size:18px">THE ABYSS</h1><div class="center">Cold air rises from the stairs below.<br><span class="dim">You carry ${S.inv.length} item(s) and ${gemCount(S.gems)} gem(s) worth ${fmt(invValue())}g. Dying costs you 80% of them.<br>Beat a floor boss (floors 4, 9, 14, 19...) to unlock the floor below it as a start point.</span></div>
+function deepUI(){ui(`<div class="pnl" style="width:600px"><h1 style="font-size:18px">THE ABYSS</h1><div class="center">Cold air rises from the stairs below.<br><span class="dim">You carry ${S.inv.length} item(s) and ${gemCount(S.gems)} gem(s) worth ${fmt(invValue())}g. ${S.hc?'<span class="red">Hardcore: dying erases this save.</span>':'Dying costs you 80% of them.'}<br>Beat a floor boss (floors 4, 9, 14, 19...) to unlock the floor below it as a start point.</span></div>
   <div class="center" style="margin-top:8px">${startFloors().map(f=>`<button class="btn go" data-a="descend" data-f="${f}">FLOOR ${f}</button>`).join('')}</div>
   <div class="center"><button class="btn" data-a="close">STAY IN TOWN (Esc)</button></div></div>`);panelKind='deep'}
 
@@ -2925,9 +2973,24 @@ function drawOpening(dt){OPEN.t+=dt;const t=OPEN.t;
 function enterDungeon(f){SFX.stairs(true);clearUI();newRun(f);state='explore';toast('Floor '+R.f+' - '+BIO[R.F.b].n,'#ffd84a')}
 function startDive(){enterDungeon(1);save()}
 /* ================= MAIN ================= */
-function titleUI(){const has=(()=>{try{return!!localStorage.getItem(SAVEKEY)}catch(e){return false}})();
-  ui(`<div class="pnl" style="width:640px"><h1>THE ABYSS</h1><div class="center"><span style="color:#ff8ab0">The Warlock of the Abyss has stolen your love and carried her down into the dark.<br>On floor 101 she waits for you to save her. Fight your way down and bring her home.</span><br><br>Go deeper into The Abyss or return to town before it's too late.<br><br><span class="red">Die and you lose 80% of your backpack and carried gold.</span> Equipped gear is safe.</div>
-  <div class="center" style="margin-top:12px">${has?'<button class="btn go" data-a="cont">CONTINUE</button>':''}<button class="btn ${has?'':'go'}" data-a="new">NEW GAME</button><button class="btn" data-a="settings">SETTINGS</button></div>${TOUCH.on?'<div class="center grn" style="margin-top:8px">Touch controls are on. Turn your phone sideways to play.</div>':''}</div>`)}
+/* ================= SAVE SLOTS, BEST TIMES ================= */
+let HCSEL=false; // hardcore picked on the New Game screen
+/* quick: straight to floor 1, without the cutscene (starting again after a hardcore death) */
+function newGame(n,hc,quick){const m=S.mute;S=newS();S.tut=1;S.hc=hc?1:0;if(m)S.mute=m;useSlot(n);save();T.tab='descend';if(quick){S.introSeen=1;startDive()}else startOpening()}
+const slotText=o=>o.bad?'<span class="red">this save can\'t be read</span>':`${o.hc?'<span class="red">HARDCORE</span>, ':''}deepest floor ${+o.deepest||1}, ${fmt(+o.gold||0)}g, ${o.time==null||o.noTime?'':'played '+timeText(+o.time)+', '}${o.won?'<span class="grn">game beaten</span>':fmt(+o.kills||0)+' kills'}`;
+function slotsUI(mode){const nw=mode==='new';
+  const rows=slotList().map(n=>{const o=peekSlot(n);
+    const b=nw?`<button class="btn ${o?'bad':'go'}" data-a="slotnew" data-i="${n}">${o?'REPLACE':'START HERE'}</button>`:o?`${o.bad?'':`<button class="btn go" data-a="slotplay" data-i="${n}">PLAY</button>`}<button class="btn bad" data-a="slotdel" data-i="${n}">DELETE</button>`:'';
+    return`<div class="row"><div class="nm"><span class="gold">Slot ${n}</span><br><span class="dim">${o?slotText(o):'Empty'}</span></div>${b}</div>`}).join('');
+  const md=nw?`<div class="center" style="margin-bottom:8px"><button class="btn ${HCSEL?'':'go'}" data-a="hcsel" data-k="0">NORMAL</button><button class="btn ${HCSEL?'bad':''}" data-a="hcsel" data-k="1" ${REC.won?'':'disabled'}>HARDCORE</button><br><span class="${HCSEL?'red':'dim'}">${HCSEL?'One life. If you die, the save is erased and you start again.':REC.won?'Die and you lose 80% of your backpack, but you keep playing.':'Beat the game once to unlock Hardcore.'}</span></div>`:'';
+  ui(`<div class="pnl" style="width:640px"><h1>${nw?'NEW GAME':'SAVES'}</h1>${md}${rows}<div class="center" style="margin-top:10px"><button class="btn" data-a="title">BACK</button></div></div>`);panelKind='sub'}
+function eraseUI(n,mode){const nw=mode==='new',o=peekSlot(n)||{};
+  ui(`<div class="pnl" style="width:560px"><h1 class="red">ARE YOU SURE?</h1><div class="center">${nw?'Starting a new game here':'This'} erases the save in <span class="gold">slot ${n}</span> for good:<br><span class="dim">${slotText(o)}</span></div><div class="center" style="margin-top:10px"><button class="btn go" data-a="slotback" data-k="${mode}">NO, KEEP IT</button><button class="btn bad" data-a="${nw?'slotnewok':'slotdelok'}" data-i="${n}">${nw?'YES, START OVER':'YES, DELETE IT'}</button></div></div>`);panelKind='sub'}
+function timesUI(){const tbl=hc=>{const l=recList(hc);return l.length?l.map((r,i)=>`<div class="row"><span class="gold" style="width:34px">${i+1}.</span><div class="nm" ${i?'':'style="color:#ffd84a"'}>${timeText(r.t)}</div><span class="dim">${hc?'':(r.d||0)+(r.d===1?' death':' deaths')+' &nbsp; '}${new Date(r.at).toLocaleDateString()}</span></div>`).join(''):`<div class="center dim">${hc&&!REC.won?'Beat the game once to unlock Hardcore.':'No clears yet.'}</div>`};
+  ui(`<div class="pnl" style="width:560px"><h1>BEST TIMES</h1><div class="center dim" style="margin-bottom:8px">Play time from a new game until all 101 floors are cleared. The clock stops while Settings is open.</div><h2>NORMAL</h2>${tbl(0)}<h2 class="red" style="margin-top:12px">HARDCORE</h2>${tbl(1)}<div class="center" style="margin-top:10px"><button class="btn" data-a="title">BACK</button></div></div>`);panelKind='sub'}
+function titleUI(){const has=SLOT>0,any=has||slotList().some(peekSlot);
+  ui(`<div class="pnl" style="width:640px"><h1>THE ABYSS</h1><div class="center"><span style="color:#ff8ab0">The Warlock of the Abyss has stolen your love and carried her down into the dark.<br>On floor 101 she waits for you to save her. Fight your way down and bring her home.</span><br><br>Go deeper into The Abyss or return to town before it's too late.<br><br><span class="red">Die and you lose 80% of your backpack and carried gold.</span> Equipped gear is safe.${S.hc&&has?' <span class="red">On your hardcore save, death erases everything.</span>':''}</div>
+  <div class="center" style="margin-top:12px">${has?'<button class="btn go" data-a="cont">CONTINUE</button>':''}<button class="btn ${has?'':'go'}" data-a="new">NEW GAME</button>${any?'<button class="btn" data-a="saves">SAVES</button>':''}<button class="btn" data-a="times">BEST TIMES</button><button class="btn" data-a="settings">SETTINGS</button></div>${has?`<div class="center dim" style="margin-top:6px">Continue: slot ${SLOT}, ${slotText(S)}</div>`:''}${TOUCH.on?'<div class="center grn" style="margin-top:8px">Touch controls are on. Turn your phone sideways to play.</div>':''}</div>`)}
 /* big 'Bags Full!' pop-up in the middle of the screen */
 let BAGF=0;function bagsFull(){BAGF=2.2}
 function drawBagsFull(dt){if(BAGF<=0)return;BAGF-=dt;const age=2.2-BAGF,k=clamp(age/.25,0,1),a=clamp(BAGF/.4,0,1);
@@ -2948,6 +3011,7 @@ function drawPerf(){if(!PERF)return;ctx.save();ctx.font='18px VT323,monospace';c
 function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.max(0,perfGrace-gap);perfFps+=(1000/Math.max(1,gap)-perfFps)*.05;const T0=performance.now();
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   for(let i=toasts.length-1;i>=0;i--){toasts[i].life-=dt;if(toasts[i].life<=0)toasts.splice(i,1)}
+  if(SLOT&&!document.hidden&&panelKind!=='settings'&&(state==='explore'||state==='town'||state==='chest'))S.time+=Math.min(1,gap/1000); // the clear clock
   if(state==='explore'&&!panelOpen)updateExplore(dt);if(state==='town'&&!panelOpen)updateTown(dt);if(state==='town')updatePants(dt);
   if(state==='explore'||(state==='dead'&&R)){drawExplore(t);if(state==='explore')drawDrops(t,dt)}
   else if(state==='chest'&&CH){drawExplore(t);drawChestFx(t,dt)}
@@ -2956,8 +3020,11 @@ function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.m
   if(state!=='town')drawBagsFull(dt);else BAGF=0;
   syncMusic(dt);touchSync();heroSync();drawPerf();perfWork=performance.now()-T0;
   requestAnimationFrame(frame)}
-function init(){load();if(S.refundNote){toast('Rings, necklaces and shoulders are gone: sold for '+fmt(S.refundNote)+'g','#ffd84a');delete S.refundNote;save()}titleUI();requestAnimationFrame(frame)}
-window.DBG={CAT:()=>CAT,PANTS:()=>PANTS,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal};
+/* keep the clock when the page is closed or put away */
+function saveClock(){if(state==='explore'||state==='town'||state==='chest'){const o=peekSlot(SLOT);if(o&&!(o.time>S.time))save()}} // never over a newer save from another tab
+addEventListener('pagehide',saveClock);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveClock()});
+function init(){loadRec();loadLast();if(S.refundNote){toast('Rings, necklaces and shoulders are gone: sold for '+fmt(S.refundNote)+'g','#ffd84a');delete S.refundNote;save()}titleUI();requestAnimationFrame(frame)}
+window.DBG={CAT:()=>CAT,PANTS:()=>PANTS,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal,SLOT:()=>SLOT,REC:()=>REC,killMon};
 init();
 })();
 </script>
