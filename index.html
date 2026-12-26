@@ -268,6 +268,7 @@ troll:{n:'Troll',hp:1.7,atk:1.05,beh:'heavy',pal:{x:'#6a8a7a',z:'#4a6a5a'},rows:
 boulder:{n:'Boulder',hp:1.5,atk:1.3,beh:'basic',spd:1.4,pal:{a:'#8a8070',b:'#5a5248',c:'#b8ad98'},rows:["........","........","........",".....ooo","...oocaa","..ocacaa","..occaaa",".oaaaaaa",".oaaeaab",".oaaaaab",".oabaaab",".oaaaabb","..oabbbb","..oobbbb","....oooo","........"]},
 necro:{n:'Necromancer',hp:.85,atk:.9,beh:'basic',spd:2,pal:{x:'#4a2a6a',z:'#2a1640',w:'#e8e4d0',e:'#40ff80'},rows:["........",".....ooo","....oxxx","...oxxxx","...oxzzw","...oxwew","...oxwww","...ozwkw","..oxxzzz",".oxxxxxx",".oxzxxxx","oxxzxxxx","oxxzxxzx",".oxzxxzx",".ooooooo","........"]},
 snake:{n:'Snake',hp:1.1,atk:.95,beh:'poison',spd:2.7,full:1,pal:{a:'#4fc06a',b:'#23794a',c:'#f0e6a0',e:'#fff04a'},rows:["................","........ooooo...",".......oaaaaao..",".......oaaekaao.",".......oaaaaaao.",".......obaaccorr","........oaacoo..","........oaaco...",".oo.....obbco...","obao...oaaaco...","oyao.oooaacoo...",".oaaoaaaooaaao..",".obyaayaaayaaao.","..obbabbbabbbao.","...oooooooooooo.","................"]}, // full: drawn whole (facing right), not mirrored
+warlock:{n:'Warlock',hp:1.45,atk:1.15,beh:'basic',spd:2.6,rows:[]}, // the final boss, drawn from the cutscene art (see THE WARLOCK FIGHT)
 bomber:{n:'Goblin Bomber',hp:.9,atk:1.1,beh:'basic',spd:4.2,pal:{a:'#7cc04a',b:'#4c8030',e:'#ffe040',x:'#8a5a34',z:'#5e3a20'},rows:["........","....oooo","...orrrr","o.oorrrr","oaoooooo","oaaaeeaa",".ooaekaa","...oaaaa","...obwbb","....oooo","..ooxxxx",".oaoxxzy",".oaoxxzx","..oozzzz","...oaao.","...oooo."]},
 knight:{n:'Knight',hp:1.4,atk:1.1,beh:'basic',spd:2,full:1,pal:{x:'#eef0f6',g:'#b9bccb',d:'#6d7084',k:'#1d1a22',h:'#f0803c',i:'#96452a'},rows:["....oooooo......","...oggxxggo.....","..odgxxxxgdo....","..oggggggggo....","..oxggggggxo..oo","..oxkxxxxkxo.oxo","..ogkkkkkkgooxdo","..oggxkkxggoxdo.",".ooggxkkxggihdo.","oxxoxxkkxxoohi..","odgdooxxoooddo..","ogxgogggggodo...","odgdodkkkdoo....",".ooooggggggo....","..oddooooddo....","..ooo....ooo...."]} // full: shield on one side, sword on the other
 };
@@ -276,7 +277,7 @@ const biome_pal={};
 const spriteCache={};
 /* the Stone Golem is always grey stone with glowing ember eyes, whatever floor it is on */
 function monSpr(m,F){if(m.e&&m.e.name==='Stone Golem'){const k='golem#stone';if(!spriteCache[k])spriteCache[k]=mk(SH.golem.rows,Object.assign({a:'#9a8e7e',b:'#5e554a',c:'#d6cab4',e:'#ff8a3a'},SH.golem.pal||{}));return spriteCache[k]}return monSprite(m.shape,F.b)}
-function monSprite(shape,b){const k=shape+b;if(!spriteCache[k]){const B=BIO[b];spriteCache[k]=(SH[shape].full?mkFull:mk)(SH[shape].rows,Object.assign({a:B.a,b:B.b,c:B.c,e:B.e},SH[shape].pal||{}))}return spriteCache[k]}
+function monSprite(shape,b){if(shape==='warlock')return sprWarlockSolo;const k=shape+b;if(!spriteCache[k]){const B=BIO[b];spriteCache[k]=(SH[shape].full?mkFull:mk)(SH[shape].rows,Object.assign({a:B.a,b:B.b,c:B.c,e:B.e},SH[shape].pal||{}))}return spriteCache[k]}
 // hero head: mid-90s emo cut, black hair with a long side-swept fringe over one eye (drawn full width, not mirrored)
 const PLAYER_HEAD=["....oooooooo....","...ohhhhihhhho..","..ohhhhhihhhhho.","..ohhhihhhshho..","..ohhhhhsksho...","...ohhsssssho...","....ohhsssso...."];
 function mkFull(rows,pal){const c=document.createElement('canvas');c.width=16;c.height=16;const x=c.getContext('2d');
@@ -598,7 +599,7 @@ const gemChips=o=>GEMS.filter(g=>o[g.k]).reverse().map(g=>`<span style="white-sp
 /* 'sell all but epic and legendary': Epic, Legendary (and Mythic) items stay in your pack */
 const keepEpic=it=>it.rar>=3;
 const SAVEKEY='deep101-save-v1';
-const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,smith25:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0});
+const newS=()=>({gold:0,cgold:0,gems:{},buffs:{},smith:null,inv:[],gear:emptyGear(),up:{hp:0,atk:0,def:0},potions:3,scrolls:1,slots:60,wps:[1],deepest:1,cps:[],cpLegacy:0,smithDisc:1,smithHalf:1,smith15:1,smith25:1,bonusRoll:1,epicBuff:1,legNerf:1,legArmor:1,kills:0,deaths:0,won:false,runs:0,wt:[]});
 let S=newS();
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const j=localStorage.getItem(SAVEKEY);if(j){const js=JSON.parse(j);if(!js.cps){js.cps=[];js.cpLegacy=js.deepest||1} /* saves from before floor-4 bosses keep the start points they already had */if(!js.smithDisc){js.smithDisc=1;for(const it of js.smith||[])if(it&&it.price)it.price=Math.round(it.price*.6)}if(!js.epicBuff)js.epicBuff=0;if(!js.legNerf)js.legNerf=0;if(!js.legArmor)js.legArmor=0; // legendary weapons lose 10% once // older saves: epic gear gets its +10% once in migrate
@@ -701,7 +702,7 @@ function pickShape(sh){const s=pick(sh);if(s==='weaver'&&Math.random()<WEAVER_CU
 /* first floor each of these can show up on, whatever area the floor is */
 const SHAPE_MIN={wolf:6,boulder:12};
 function packOf(F,o){const f=F.f,b=F.b;const shapes=f===MAXF?MOB_SHAPES:BIO[b].sh.filter(s=>f>=(SHAPE_MIN[s]||1));
-  if(o.boss){const sh=SH[o.shape],mu=f===MAXF&&o.name==='The Abyss Heart'?1.35:1;
+  if(o.boss){const sh=SH[o.shape],mu=f===MAXF&&(o.name==='The Abyss Heart'||o.shape==='warlock')?1.35:1;
     const e={name:o.name,shape:o.shape,beh:'boss',boss:true,max:Math.round((12+5.5*f+.02*f*f)*clamp(sh.hp,1.1,1.8)*4.2*mu),atk:Math.round((4+1.7*f)*clamp(sh.atk,1,1.3)*1.2*mu),def:Math.round((1+.8*f)*1.1)};e.hp=e.max;return[e]}
   if(o.elite){const n=f<8?1:f<30?2:2+(Math.random()<.5?1:0),hm=1.5,am=f<30?1.15:1.25,out=[];
     for(let i=0;i<n;i++){const shape=rollShape(f,shapes),sh=SH[shape]; // banshees haunt floor 50 and deeper
@@ -766,7 +767,7 @@ const LEGFX={sword:{n:'Necromancy',d:'foes you slay rise as undead allies (22% o
 const legOf=it=>it&&it.kind==='weapon'&&it.rar>=4?LEGFX[wClass(it)]&&wClass(it):null;
 const legFx=()=>legOf(S.gear&&S.gear.weapon);
 const ALLY_MAX=5;
-function sideHit(o,d,col){if(o.dead||o.gob)return;d=Math.max(1,Math.round(d));o.e.hp=Math.max(0,o.e.hp-d);o.flash=.14;ft(o.x,o.y-o.r-.3,''+d,col);if(o.e.hp<=0)killMon(o)}
+function sideHit(o,d,col){if(o.dead||o.gob)return;d=wlGuard(o,Math.max(1,Math.round(d)));o.e.hp=Math.max(0,o.e.hp-d);o.flash=.14;ft(o.x,o.y-o.r-.3,''+d,col);if(o.e.hp<=0)killMon(o)}
 /* Frenzy (legendary daggers): +1% attack speed per hit, up to +50%, gone after 2 s without a hit. Adds to attack speed brews. */
 const FZ_MAX=50,FZ_T=2;
 const fzBonus=()=>R&&legFx()==='dagger'?(R.fz||0)/100:0;
@@ -788,7 +789,7 @@ function updateAllies(F,dt){R.zaps=(R.zaps||[]).filter(z=>(z.l-=dt)>0);const A=R
   for(const a of A){a.flash=Math.max(0,a.flash-dt);a.cd-=dt;a.swipe=Math.max(0,(a.swipe||0)-dt);if(a.rise>0){a.rise-=dt;continue}
     let t=null,bd=6;for(const m of F.mons){if(m.dead||m.gob)continue;const d=Math.hypot(m.x-a.x,m.y-a.y);if(d<bd&&(a.phase||lineClear(F,a.x,a.y,m.x,m.y))){bd=d;t=m}}
     const step=(gx,gy,sp)=>{const dx=gx-a.x,dy=gy-a.y,l=Math.hypot(dx,dy);if(l<1e-4)return;const k=Math.min(1,sp/l);if(a.phase){a.x+=dx*k;a.y+=dy*k}else tryMove(F,a,dx*k,dy*k,.2);if(Math.abs(dx)>.02)a.face=dx>=0?1:-1};
-    if(t){if(bd<=a.r+t.r+.35){a.face=t.x>=a.x?1:-1;if(a.cd<=0){a.cd=1;a.swipe=.15;const d=Math.max(1,Math.round(dmgCalc(a.atk,t.e.def)*rnd(.9,1.1)));t.e.hp=Math.max(0,t.e.hp-d);t.flash=.14;t.chase=true;
+    if(t){if(bd<=a.r+t.r+.35){a.face=t.x>=a.x?1:-1;if(a.cd<=0){a.cd=1;a.swipe=.15;const d=wlGuard(t,Math.max(1,Math.round(dmgCalc(a.atk,t.e.def)*rnd(.9,1.1))));t.e.hp=Math.max(0,t.e.hp-d);t.flash=.14;t.chase=true;
           ft(t.x,t.y-t.r-.3,''+d,'#b8f0a0');burst(t.x,t.y,'#7be08a',4,2.5);noise(.06,.08,1800);
           if(t.e.hp<=0)killMon(t);
           else if(!(t.wind>0)&&t.cd<=0&&Math.hypot(R.px-t.x,R.py-t.y)>1.6){const ad=Math.max(1,Math.round(dmgCalc(t.e.atk,0)*rnd(.9,1.1)));a.hp-=ad;a.flash=.14;t.cd=rnd(1,1.5);t.face=a.x>=t.x?1:-1;ft(a.x,a.y-a.r-.3,'-'+ad,'#ff7a7a')}}}
@@ -886,7 +887,7 @@ const sprWarlock=mkWarlockSpr(1),sprWarlockSolo=mkWarlockSpr(0);
 const sprLove=(()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d'),P=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},O='#14101c';
   P(O,4,0,8,8);P('#ffd84a',5,1,6,6);P('#f0c8a0',6,3,4,4);P(O,7,4,1,1);P(O,9,4,1,1);P('#e07a8a',8,6,1,1);P('#ffd84a',4,4,2,7);P('#ffd84a',10,4,2,7);P('#e8b830',5,1,6,1);
   P(O,4,7,8,8);P('#ff8ab0',5,8,6,6);P('#ffb8d0',5,8,6,1);P('#e86a98',5,12,6,2);P('#f0c8a0',3,9,2,3);P('#f0c8a0',11,9,2,3);P(O,5,15,2,1);P(O,9,15,2,1);P('#8a5a32',5,9,6,1);return c})();
-function drawLove(cx,cy,t){const F=R.F;if(F.f!==MAXF||!F.bossDead)return;if(!R.love){R.love={x:R.px+1,y:R.py}}const L=R.love,d=Math.hypot(R.px-L.x,R.py-L.y);
+function drawLove(cx,cy,t){const F=R.F;if(F.f!==MAXF||!F.bossDead)return;if(!R.love){R.love=F.cap?{x:F.cap.x,y:F.cap.y}:{x:R.px+1,y:R.py}}const L=R.love;if(!panelOpen&&Math.hypot(R.px-L.x,R.py-L.y)>9){L.x=R.px;L.y=R.py}const d=Math.hypot(R.px-L.x,R.py-L.y);
   if(d>1.2){const k=Math.min(1,(3.5*(1/60))/d);tryMove(F,L,(R.px-.9-L.x)*k*3,(R.py-L.y)*k*3,.2)}
   const mx=L.x*TS-cx,my=L.y*TS-cy;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(mx,my+13,9,4,0,0,7);ctx.fill();spr(sprLove,mx-16,my-20+Math.sin(t*4)*1.5,32,R.px<L.x);
   for(let i=0;i<3;i++){const k=(t*.6+i/3)%1,hx=mx+Math.sin(t*2+i*2)*10,hy=my-26-k*30;ctx.globalAlpha=1-k;ctx.fillStyle='#ff5a8a';ctx.fillRect(hx-3,hy,3,3);ctx.fillRect(hx+1,hy,3,3);ctx.fillRect(hx-3,hy+2,7,3);ctx.fillRect(hx-1,hy+5,3,2);ctx.globalAlpha=1}}
@@ -899,7 +900,7 @@ function getFloor(f){if(!R.floors[f])R.floors[f]=genFloor(f);return R.floors[f]}
 function enterFloor(f,at){perfGrace=600;R.f=f;R.F=getFloor(f);R.proj=[];R.rings=[];R.swing=null;R.zones=[];R.timers=[];R.fires=[];R.bombs=[];R.fz=0;R.fzT=0;R.slowT=0;R.snareT=0;R.snareImm=0;R.phaseT=0;R.darkT=0;const p=at==='up'?R.F.up:(R.F.down||R.F.up);R.px=p.x+.5;R.py=p.y+.5;R.fade=.5;
   for(const a of R.allies||[]){a.x=R.px;a.y=R.py;a.rise=.4}
   {const tx=Math.floor(R.px),ty=Math.floor(R.py);R.safeRoom=R.F.rooms.find(r=>tx>=r.x&&tx<r.x+r.w&&ty>=r.y&&ty<r.y+r.h)||null;R.safeT=at==='down'&&R.safeRoom?.5:0} // going back up: the arrival room only stays safe for half a second
-  if(f>S.deepest){S.deepest=f}reveal(true)}
+  if(f>S.deepest){S.deepest=f}reveal(true);wlTaunt(f)}
 function solid(F,tx,ty){return tx<0||ty<0||tx>=MW||ty>=MH||F.g[ty*MW+tx]===1}
 function boxFree(F,x,y,h,hy=h){return!(solid(F,Math.floor(x-h),Math.floor(y-hy))||solid(F,Math.floor(x+h),Math.floor(y-hy))||solid(F,Math.floor(x-h),Math.floor(y+hy))||solid(F,Math.floor(x+h),Math.floor(y+hy)))}
 function tryMove(F,o,dx,dy,h,hy=h){if(dx&&boxFree(F,o.x+dx,o.y,h,hy))o.x+=dx;if(dy&&boxFree(F,o.x,o.y+dy,h,hy))o.y+=dy}
@@ -1207,7 +1208,7 @@ function monUpdate(F,m,dt){if(m.gob){gobUpdate(F,m,dt);return}if(m.leap){leapSte
   {const T=TRAITS[m.shape];if(T&&T.regen&&!m.cut&&m.e.hp<m.e.max&&m.e.hp>0){m.e.hp=Math.min(m.e.max,m.e.hp+m.e.max*T.regen*dt);m.rgT=(m.rgT||0)-dt;if(m.rgT<=0){m.rgT=.5;if(F.vis[Math.floor(m.y)*MW+Math.floor(m.x)])burst(m.x,m.y-.2,'#7be08a',2,1.2)}}}
   m.flash=Math.max(0,m.flash-dt);m.scream=Math.max(0,(m.scream||0)-dt);m.cd-=dt;m.swipe=Math.max(0,(m.swipe||0)-dt);m.aggro=Math.max(0,(m.aggro||0)-dt);
   if(m.stun>0){m.stun-=dt;return}
-  if(m.e.boss&&bossTick(F,m,dt))return;
+  if(m.wl?warlockTick(F,m,dt):m.e.boss&&bossTick(F,m,dt))return;
   const pd=Math.hypot(R.px-m.x,R.py-m.y);
   if(m.shape==='boulder'&&!m.e.boss&&rollUpdate(F,m,dt,pd))return;
   if(m.shape==='necro'&&!m.e.boss&&necroTick(F,m,dt))return;
@@ -1322,7 +1323,7 @@ function interact(){if(state!=='explore'||panelOpen)return;const F=R.F;const nea
 const RT={hpMul:2.2,spdMul:1.05,atkMul:1.2,meleeCD:.42,rangedCD:.5,reach:1.6,powerCD:4,arrowSpd:14,arrowRange:11,mReach:.55,boltSpd:7.5};
 const SEQ={basic:['attack'],poison:['attack','poison'],drain:['attack','drain'],heavy:['attack','attack','smash'],boss:['attack','multi','smash','poison','attack']};
 const WIND={attack:.42,poison:.42,drain:.48,smash:.85,multi:.36,shot:.6};
-const RANGED_SHAPES={eye:1,elf:1,weaver:1,necro:1};
+const RANGED_SHAPES={warlock:1,eye:1,elf:1,weaver:1,necro:1};
 const BAN_R=(.32+.23+RT.mReach+.25)*1.5,BAN_ARC=Math.PI/2; // banshee scream cone: 1.5x her old melee reach, 90 degrees wide
 const mouse={sx:W/2,sy:H/2,down:false,power:false};
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
@@ -1412,7 +1413,7 @@ function playerAttack(pw){const F=R.F,W=curW(),ranged=!!W.ranged,a=R.aim,mu=(pw?
   if(hit){SFX.hit(crit,pw||W.mu>1.4);R.shake=Math.max(R.shake||0,pw?.18:W.mu>1.4?.14:.08)}}
 /* returns true on a critical hit */
 function hitMon(m,mu,nx,ny,pw,ty){if(m.gob)return hitGob(m,mu,pw);const ps=pst(),e=m.e,T=TRAITS[m.shape];const cr=Math.random()*100<ps.crit;ty=ty||wpnType();const[tk,tl]=traitMul(m,pw,ty);
-  let d=dmgCalc(ps.atk*mu,e.def)*rnd(.9,1.1)*tk;if(cr)d*=critMul();d=Math.max(1,Math.round(d));
+  let d=dmgCalc(ps.atk*mu,e.def)*rnd(.9,1.1)*tk;if(cr)d*=critMul();d=wlGuard(m,Math.max(1,Math.round(d)));
   if(tl&&!(m.tlT>0)){m.tlT=.7;ft(m.x,m.y-m.r-.75,tl,tl==='RESIST'?'#9a92b8':tl==='WEAK!'?'#7be08a':'#ffd84a')}
   if(T){if(T.regen&&ty==='blade'){if(!(m.cut>0)&&!(m.tlT>.6))ft(m.x,m.y-m.r-.75,'CUT','#ff9a7a');m.cut=4}
     if(T.critStun&&cr&&e.hp>d)exposeMon(m,T.critStun,.01);
@@ -1475,9 +1476,10 @@ function bossTick(F,m,dt){const A=BOSS_AB[m.e.name];if(!A)return false;if(m.busy
 function updateBossFx(F,dt){R.zones=R.zones||[];R.timers=R.timers||[];R.slowT=Math.max(0,(R.slowT||0)-dt);
   for(const q of R.timers){q.t-=dt;if(q.t<=0&&!q.done){q.done=true;q.fn()}}R.timers=R.timers.filter(q=>!q.done);
   for(const z of R.zones){z.t-=dt;if(z.t>0||z.done)continue;z.done=true;
-    if(z.dmg){let hit;if(z.cone!=null){const dx=R.px-z.x,dy=R.py-z.y;hit=Math.hypot(dx,dy)<=z.r&&Math.abs(angDiff(Math.atan2(dy,dx),z.cone))<=z.arc/2+.12}else hit=Math.hypot(R.px-z.x,R.py-z.y)<=z.r+.15&&(!z.los||lineClear(F,z.x,z.y,R.px,R.py)); // los: walls shield you
+    if(z.dmg){let hit;if(z.cone!=null){const dx=R.px-z.x,dy=R.py-z.y;hit=Math.hypot(dx,dy)<=z.r&&Math.abs(angDiff(Math.atan2(dy,dx),z.cone))<=z.arc/2+.12&&(!z.los||lineClear(F,z.x,z.y,R.px,R.py))}else hit=Math.hypot(R.px-z.x,R.py-z.y)<=z.r+.15&&(!z.los||lineClear(F,z.x,z.y,R.px,R.py)); // los: walls shield you
       if(hit){hurtPlayer(z.dmg,z.src);if(z.slow&&!R.dying){R.slowT=z.slow;ft(R.px,R.py-1,'SLOWED','#a8e0ff')}}
       if(z.big||z.boom){R.shake=Math.max(R.shake||0,z.big?.45:.2);noise(z.big?.5:.25,z.big?.3:.18,z.big?500:800)}}
+    if(z.zap)wlZap(F,z);
     if(z.rock){burst(z.x,z.y,'#8a7a68',16,5);burst(z.x,z.y,'#c8b8a0',8,3)}
     else if(z.cone==null){R.rings.push({x:z.x,y:z.y,r:.2,max:z.r,l:.35,c:`rgb(${z.c})`});burst(z.x,z.y,`rgb(${z.c})`,z.big?30:10,z.big?7:4)}
     else for(let i=0;i<24;i++){const a=z.cone+rnd(-z.arc/2,z.arc/2),d=rnd(.5,z.r);burst(z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,`rgb(${z.c})`,1,1.5)}}
@@ -1502,6 +1504,81 @@ function snakeSplit(m){const F=R.F,a=toP(m)+Math.PI/2;ft(m.x,m.y-m.r-.5,'SPLIT!'
 /* the body ripples from tail to head while it slithers (x,y: top left corner, sz: size on screen) */
 function drawSnake(img,x,y,sz,flip,t){const k=sz/16;ctx.save();ctx.translate(flip?x+sz:x,y);if(flip)ctx.scale(-1,1);
   for(let i=0;i<16;i+=2)ctx.drawImage(img,i,0,2,16,i*k,RM?0:Math.sin(t*9-i*.55)*1.6*k*(i<8?1:.45),2*k+.5,sz);ctx.restore()}
+/* ================= THE WARLOCK FIGHT ================= */
+/* He taunts you from afar on the way down (once per floor per save, see TAUNTS). On floor 101 the Abyss Heart's death brings him in
+   person: he sets his captive down, talks, then fights in three stages. At 2/3 and 1/3 health he hides behind a ward until the
+   servants he raises are dead. Beating him wins the game (see killMon). */
+const WL_NAME='The Warlock',WL_AT=[2/3,1/3],WL_CD=[3.4,2.9,2.4],WL_INTRO=7,WL_COL='#b46aff',WL_GRN='#7bff6a';
+const TAUNTS={3:'Still walking? The rats usually finish this part for me.',10:'Ten floors. She asked if you were coming. I told her no.',20:'You are very well dressed for a corpse.',
+  30:'Turn around now and I will let you keep your legs.',40:'I buried a whole army down here. They had better boots than you.',50:'Halfway. This is where the brave ones start to cry.',
+  60:'She has stopped calling your name. Or perhaps I stopped listening.',70:'My dragons are hungry, and you are so very loud.',80:'Everyone else had the manners to be dead by now.',
+  90:'I can hear you breathing, little hero. Come closer.',100:'One more ladder. I want her to watch when you fall.',101:'So you made it. My old champions are awake and the Heart is beating. Go on, then. Try.'};
+const wlLaugh=()=>{for(let i=0;i<4;i++)tone(220-i*20,.14,'square',.04,180-i*20,i*.18)};
+const wlSmoke=(x,y)=>{burst(x,y,'#7a3aa8',22,4);burst(x,y,'#3a1858',16,3);burst(x,y,WL_COL,8,5)};
+const wlSay=(m,txt,s=2.4)=>{m.say=txt;m.sayEnd=performance.now()+s*1000};
+function wlTaunt(f){R.taunt=null;S.wt=S.wt||[];if(S.won||!TAUNTS[f]||S.wt.includes(f))return;S.wt.push(f);R.taunt={txt:TAUNTS[f],t:-.8,life:6.5}}
+function drawTaunt(now){const q=R.taunt;if(!q||state!=='explore')return;const dt=q.last==null||panelOpen?0:Math.min(.1,now-q.last);q.last=now;q.t+=dt;if(q.t<0)return;if(!q.rang){q.rang=1;wlLaugh()}
+  if(q.t>=q.life){R.taunt=null;return}
+  ctx.save();ctx.globalAlpha=Math.min(1,q.t/.4,(q.life-q.t)/.6);ctx.font='24px VT323,monospace';const w=500,lines=wrapText(q.txt,w-104),h=Math.max(78,42+lines.length*24),x=W/2-w/2,y=H-100-h;
+  ctx.fillStyle='rgba(16,6,28,.9)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#7a3aa8';ctx.lineWidth=3;ctx.strokeRect(x+1.5,y+1.5,w-3,h-3);
+  spr(sprWarlockSolo,x+12,y+h/2-34+(RM?0:Math.sin(now*3)*2),68,false);ctx.fillStyle=WL_COL;ctx.font='20px VT323,monospace';ctx.fillText('THE WARLOCK OF THE ABYSS',x+92,y+24);
+  ctx.font='24px VT323,monospace';ctx.fillStyle='#fffbe8';lines.forEach((l,i)=>ctx.fillText(l,x+92,y+48+i*24));ctx.restore()}
+/* the Heart is dead: the floor's fountain fills up again and, a moment later, its master arrives */
+function heartFalls(m){const F=R.F;R.taunt=null;F.wlT=2.5;F.wlAt={x:m.x,y:m.y};toast('The Abyss Heart is silent...','#7be08a');if(F.way&&F.way.used){F.way.used=false;toast('The angel fountain flows again.','#9ae6ff')}}
+/* an open spot dmin to dmax tiles from the player that he can see, or null */
+function wlSpot(F,dmin,dmax){for(let i=0;i<80;i++){const a=rnd(0,Math.PI*2),d=rnd(dmin,dmax),x=R.px+Math.cos(a)*d,y=R.py+Math.sin(a)*d;if(boxFree(F,x,y,.45)&&lineClear(F,R.px,R.py,x,y))return{x,y}}return null}
+function warlockArrive(F,dt){if(!(F.wlT>0)||R.dying||R.safeRoom)return;F.wlT-=dt;if(F.wlT>0)return;
+  const p=wlSpot(F,2.5,4.5)||wlSpot(F,1.2,3)||F.wlAt,m=mkMon(F,p.x-.5,p.y-.5,{boss:true,name:WL_NAME,shape:'warlock'}),e=m.pack[0];
+  e.max=Math.round(e.max*RT.hpMul*MOB_HP);e.hp=e.max;e.atk=Math.round(e.atk*RT.atkMul); // the same tuning splitPacks gives every other monster
+  Object.assign(m,{e,wl:true,wp:0,mv:0,intro:WL_INTRO,r:.55,cd:1,wind:0,flash:0,si:0,ranged:false,face:1,chase:true,aggro:6,spd:m.spd*RT.spdMul});
+  F.mons.push(m);wlSmoke(m.x,m.y);R.shake=Math.max(R.shake||0,.5);noise(.6,.2,400);tone(110,.9,'sawtooth',.08,70);tone(165,.9,'sawtooth',.05,104,.1)}
+/* what a hit really does to him: nothing while he talks or is warded, and never past the point where his next stage starts */
+function wlGuard(m,d){if(!m.wl)return d;if(m.intro>0||m.ward){const n=performance.now();if(!(m.wardFt>n)){m.wardFt=n+600;ft(m.x,m.y-m.r-.9,'WARDED',WL_COL)}return 0}
+  return m.wp<WL_AT.length?Math.min(d,Math.max(0,m.e.hp-Math.floor(m.e.max*WL_AT[m.wp]))):d}
+function wlBlink(F,m){const p=wlSpot(F,3,5.5)||wlSpot(F,1.5,4);if(!p)return;wlSmoke(m.x,m.y);m.x=p.x;m.y=p.y;wlSmoke(m.x,m.y);SFX.teleport()}
+const WL_INTRO_AT=[[.7,'You broke my Heart.'],[2.8,'No matter. I never had much use for it.'],[5,'She stays here. And so will you.']];
+const WL_STAGE=[null,{say:'Rise! Tear this fool apart!',shape:'skel',n:3,name:'Risen Champion',hp:.7},{say:'ENOUGH! Burn with me!',shape:'demon',n:3,name:'Abyssal Servant',hp:.8}];
+const WL_MOVES=[['bolts','hex','lightning'],['ring','lightning','hex','bolts'],['mirrors','lightning','ring','hex','bolts']];
+const WL_MV={
+  bolts(F,m){m.busy=.95;ft(m.x,m.y-m.r-.9,'SOUL BOLTS',WL_GRN,true);SFX.charge();const n=m.wp+2;
+    for(let w=0;w<2;w++)later(.5+w*.35,()=>{if(m.dead||m.ward)return;const a=toP(m);for(let i=-n;i<=n;i++)eShot(m,a+(i+(w?.5:0))*.2,{sp:7,mul:.7,c:WL_GRN});SFX.shoot(true)})},
+  hex(F,m){m.busy=.6;ft(m.x,m.y-m.r-.9,'HEXFIRE',WL_GRN,true);SFX.charge();
+    for(let i=0;i<3+m.wp;i++)later(.2+i*.5,()=>{if(m.dead||m.ward||R.dying)return;zone({x:R.px,y:R.py,r:1.05,t:.85,dmg:bossHit(m,1.5),src:m,c:'123,255,106',boom:1})})},
+  lightning(F,m){m.busy=1;ft(m.x,m.y-m.r-.9,'DARK LIGHTNING',WL_COL,true);SFX.charge();const a=toP(m);
+    for(const o of m.wp?[-.55,0,.55]:[0])zone({x:m.x,y:m.y,cone:a+o,arc:.2,r:9,t:.9,dmg:bossHit(m,1.7),src:m,c:'180,106,255',los:1,zap:1})},
+  ring(F,m){m.busy=1.6;ft(m.x,m.y-m.r-.9,'RING OF SOULS',WL_COL,true);SFX.charge(); // every ring has a gap to slip through
+    for(let w=0;w<2+(m.wp>1?1:0);w++)later(.5+w*.55,()=>{if(m.dead||m.ward)return;const gap=ri(0,17);for(let i=0;i<18;i++)if((i-gap+18)%18>3)eShot(m,i/18*Math.PI*2,{sp:4.6,mul:.7,c:WL_COL,life:3});SFX.shoot(false)})},
+  mirrors(F,m){m.busy=.7;m.mirr=(m.mirr||[]).filter(x=>!x.dead);wlSay(m,'Which one is me?',1.8);wlLaugh();if(m.mirr.length)return;
+    const b=F.mons.length;summon(F,m,'warlock',2,{name:'Mirror Image',hp:.12,atk:.6,c:WL_COL});m.mirr=F.mons.slice(b);wlBlink(F,m)}};
+/* returns true while he is busy; false hands him to the normal boss chase and melee */
+function warlockTick(F,m,dt){m.aggro=6;m.chase=true;m.face=R.px>=m.x?1:-1;
+  if(m.intro>0){const a=WL_INTRO-m.intro;m.intro-=dt;const b=WL_INTRO-m.intro;for(const[at,txt]of WL_INTRO_AT)if(a<at&&b>=at){wlSay(m,txt,2);tone(120,.3,'sawtooth',.04,80)}
+    if(!F.cap&&b>1.8){F.cap={x:m.x-.9,y:m.y};if(solid(F,Math.floor(F.cap.x),Math.floor(F.cap.y)))F.cap.x=m.x;burst(F.cap.x,F.cap.y,'#ff8ab0',10,2)}
+    if(m.intro<=0){m.abT=.8;wlLaugh();wlBlink(F,m)}return true}
+  if(R.dying||R.safeRoom)return true;
+  if(!m.ward&&m.wp<WL_AT.length&&m.e.hp<=Math.floor(m.e.max*WL_AT[m.wp])){const s=WL_STAGE[++m.wp];m.ward=24;m.wind=0;m.busy=0;m.mv=0;m.abT=2;wlBlink(F,m);wlSay(m,s.say,2.6);
+    const b=F.mons.length;summon(F,m,s.shape,s.n,{name:s.name,hp:s.hp,atk:.8,c:WL_COL});m.serv=F.mons.slice(b);R.shake=Math.max(R.shake||0,.4);noise(.6,.2,400);SFX.drain();toast('Kill his servants to break the ward!',WL_COL);return true}
+  if(m.ward){m.ward-=dt;m.abT-=dt;if(m.abT<=0){m.abT=2.2;zone({x:R.px,y:R.py,r:1.05,t:1,dmg:bossHit(m,1.3),src:m,c:'123,255,106',boom:1})}
+    if(m.ward<=0||m.serv.every(s=>s.dead)){m.ward=0;m.abT=1;m.stun=1.5;ft(m.x,m.y-m.r-.9,'WARD BROKEN','#ffd84a',true);SFX.clank();burst(m.x,m.y,WL_COL,30,6);wlSay(m,'No!',1.2)}return true}
+  if(m.busy>0){m.busy-=dt;return true}
+  m.abT-=dt;if(m.abT<=0&&!(m.wind>0)){m.abT=WL_CD[m.wp];const L=WL_MOVES[m.wp],pd=Math.hypot(R.px-m.x,R.py-m.y);
+    if(pd<2.2||pd>7||!lineClear(F,m.x,m.y,R.px,R.py))wlBlink(F,m);WL_MV[L[m.mv++%L.length]](F,m);return true}
+  return false}
+function wlZap(F,z){let L=0;while(L<z.r&&!solid(F,Math.floor(z.x+Math.cos(z.cone)*L),Math.floor(z.y+Math.sin(z.cone)*L)))L+=.2;const p=[];for(let i=0;i<=10;i++){const k=i/10*L,o=i&&i<10?rnd(-.3,.3):0;p.push([z.x+Math.cos(z.cone)*k-Math.sin(z.cone)*o,z.y+Math.sin(z.cone)*k+Math.cos(z.cone)*o])}
+  (R.wlz=(R.wlz||[]).filter(q=>q.end>performance.now())).push({p,end:performance.now()+220});noise(.3,.18,2400);tone(900,.25,'sawtooth',.05,120)}
+/* his death: servants and images crumble, nothing left in the air can hurt you */
+function warlockFalls(m){for(const s of[...(m.serv||[]),...(m.mirr||[])])if(!s.dead){burst(s.x,s.y,WL_COL,14,3);killMon(s)}
+  R.proj=R.proj.filter(p=>p.p);R.zones=[];R.hp=Math.max(1,R.hp);wlSmoke(m.x,m.y);burst(m.x,m.y,WL_GRN,30,7)}
+function drawWarlockFx(F,cx,cy,t){if(F.f!==MAXF)return;const now=performance.now();
+  if(F.cap&&!F.bossDead){const x=F.cap.x*TS-cx,y=F.cap.y*TS-cy;spr(sprLove,x-16,y-20,32,false);ctx.fillStyle='#c8a070';ctx.fillRect(x-9,y-3,18,2);ctx.fillRect(x-9,y+3,18,2); // tied up inside a dark bubble
+    ctx.fillStyle='rgba(122,58,168,.22)';ctx.strokeStyle=`rgba(180,106,255,${RM?.7:.55+.25*Math.sin(t*3)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-3,24,0,7);ctx.fill();ctx.stroke();if(t%9<2&&!F.mons.some(q=>q.wl&&q.sayEnd>now))speech(x,y-34,'Help me!')}
+  for(const z of R.wlz||[])if(z.end>now)for(const[c,w]of[[WL_COL,7],['#f0e0ff',2.5]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();z.p.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0]*TS-cx,q[1]*TS-cy));ctx.stroke()}
+  const m=F.mons.find(q=>q.wl&&!q.dead);if(!m)return;const x=m.x*TS-cx,y=m.y*TS-cy;
+  if(m.ward||m.intro>0){ctx.fillStyle='rgba(122,58,168,.18)';ctx.strokeStyle=`rgba(180,106,255,${RM?.8:.6+.3*Math.sin(t*8)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-6,40,0,7);ctx.fill();ctx.stroke()}
+  if(m.sayEnd>now)speech(x,y-64,m.say)}
+function drawWarlockBar(F){const m=F.f===MAXF&&F.mons.find(q=>q.wl&&!q.dead);if(!m||m.intro>0)return;const w=340,x=W/2-w/2+20,y=54;
+  ctx.save();ctx.fillStyle='rgba(14,10,24,.82)';ctx.fillRect(x-6,y-20,w+12,38);ctx.font='18px VT323,monospace';ctx.textAlign='center';ctx.fillStyle=WL_COL;ctx.fillText('THE WARLOCK OF THE ABYSS'+(m.ward?'  (WARDED)':''),x+w/2,y-5);
+  bar(x,y,w,10,m.e.hp/m.e.max,m.ward?'#6b5aa8':WL_COL);ctx.fillStyle='#fffbe8';for(const k of WL_AT)ctx.fillRect(Math.round(x+w*k)-1,y,2,10);ctx.restore()}
 function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX.kill();burst(m.x,m.y,BIO[R.F.b].a,24,6);
   if(m.shape==='necro'&&m.raised)for(const s of m.raised)if(!s.dead){burst(s.x,s.y,'#e8e4d0',14,3);killMon(s)} // his skeletons crumble with him
   if(m.shape==='demon'){(R.fires=R.fires||[]).push({x:m.x,y:m.y,t:IMP_FIRE_T,atk:e.atk,tick:0});noise(.3,.12,700)} // imps leave a patch of fire where they die
@@ -1516,9 +1593,11 @@ function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX
   if(!e.boss&&f>10)for(let i=0;i<(hasBuff('luck')?2:1);i++)if(Math.random()<(e.elite?1/3000:1/5000)*capeMul(f)){const it=makeItem(f,{kind:'back',rar:Math.random()<1/6?4:3});const room=S.inv.length<S.slots;if(room){S.inv.push(it);toast('Loot: '+it.name,RAR[it.rar].c)}else{toast('Backpack full! Left behind: '+it.name,'#ff7a7a');bagsFull()}dropFx(it,m,!room)} // capes: 1 in 5000 kills, 1 in 3000 for elites
   if(hasBuff('regen')||hasBuff('regen2')||hasBuff('regen3')){const mx=pst().maxhp;R.hp=Math.min(mx,R.hp+Math.max(1,Math.round(mx*(hasBuff('regen3')?.04:hasBuff('regen2')?.02:.01))))} // heal on kill: rare 1%, epic 2%, legendary 4% (best one counts)
   if(m.guard&&m.guard.guards.every(g=>g.dead)){SFX.chime();toast('The treasure chest is unsealed!','#ffd84a')}
-  if(e.boss){const heart=R.f!==MAXF||e.name==='The Abyss Heart';if(heart)R.F.bossDead=true;SFX.victory(true);R.shake=.5; // floor 101: only the Abyss Heart ends the run
+  if(e.boss){const last=R.f!==MAXF||m.wl;if(last)R.F.bossDead=true;SFX.victory(true);R.shake=.5; // floor 101: only the Warlock ends the run
     if(isBossF(f)){S.cps=S.cps||[];const cp=f+1;if(!S.cps.includes(cp)&&cp>(S.cpLegacy||0)){S.cps.push(cp);setTimeout(()=>toast('Start point unlocked: you can now begin runs on floor '+cp+'!','#5ae6ff'),400)}}
-    if(R.f===MAXF&&heart){S.won=true;save();ui(`<div class="pnl" style="width:560px"><h1>VICTORY</h1><h2 class="grn">THE ABYSS HEART IS SILENT. THE WARLOCK'S POWER IS BROKEN!</h2><div class="center"><img src="${sprLove.toDataURL()}" style="width:96px;height:96px;image-rendering:pixelated"><br><span style="color:#ff8ab0">At the bottom of the Abyss you find her, still bound in the Warlock's ropes.<br>You cut her free. She throws her arms around you. You came all this way for her, and she knew you would.</span></div><div class="center"><button class="btn go" data-a="close">CONTINUE</button></div></div>`)}
+    if(m.wl){warlockFalls(m);
+      S.won=true;save();ui(`<div class="pnl" style="width:560px"><h1>VICTORY</h1><h2 class="grn">THE WARLOCK OF THE ABYSS IS DEAD!</h2><div class="center"><img src="${sprLove.toDataURL()}" style="width:96px;height:96px;image-rendering:pixelated"><br><span style="color:#ff8ab0">His spell breaks and the ropes fall away.<br>She runs across the room and throws her arms around you. You came all this way for her, and she knew you would.</span></div><div class="center"><button class="btn go" data-a="close">CONTINUE</button></div></div>`)}
+    else if(R.f===MAXF&&e.name==='The Abyss Heart')heartFalls(m);
     else toast(e.name+(R.f===MAXF?' is slain!':' is slain! The stairs down are unsealed.'),'#7be08a')}
   save()}
 /* imp death fire: burns for 2 seconds, singes you twice a second while you stand in it */
@@ -1539,7 +1618,7 @@ function drawFires(cx,cy,t){for(const f of R.fires||[]){const x=f.x*TS-cx,y=f.y*
 function hurtPlayer(d,m){if(R.invul>0||R.dying)return;const ps=pst();d=Math.max(1,Math.round(d*(hasBuff('stone')?.85:1)));
   R.hp-=d;R.invul=.4;R.hurtT=.3;R.shake=Math.max(R.shake||0,.2);SFX.hurt(d>ps.maxhp*.15);ft(R.px,R.py-.7,'-'+d,'#ff5a5a',true);burst(R.px,R.py,'#d8403a',6);
   if(R.chan>0){R.chan=0;toast('Return to Town fizzled!','#ff7a7a')}
-  if(hasBuff('thorns')&&m&&!m.dead){const td=Math.max(1,Math.round(d*.25));m.e.hp=Math.max(0,m.e.hp-td);m.flash=.14;ft(m.x,m.y-m.r-.3,''+td,'#8ac050');if(m.e.hp<=0)killMon(m)}
+  if(hasBuff('thorns')&&m&&!m.dead){const td=wlGuard(m,Math.max(1,Math.round(d*.25)));m.e.hp=Math.max(0,m.e.hp-td);m.flash=.14;ft(m.x,m.y-m.r-.3,''+td,'#8ac050');if(m.e.hp<=0)killMon(m)}
   if(R.hp<=0)R.dying=true}
 function startWind(m,kind){m.intent=kind;m.wind=WIND[kind]*(m.e.boss?.85:1)*((TRAITS[m.shape]||{}).wind||1);m.windMax=m.wind;m.aimA=Math.atan2(R.py-m.y,R.px-m.x);if(kind==='smash')SFX.charge()}
 function monStrike(F,m){const e=m.e,ps=pst(),it=m.intent,pd=Math.hypot(R.px-m.x,R.py-m.y);m.swipe=.15;
@@ -1569,7 +1648,7 @@ function updateCombat(F,dt){
   if(R.swing){R.swing.t+=dt;if(R.swing.t>=R.swing.dur+.08)R.swing=null}
   // poison ticks once a second
   if(R.poison){R.poison.tick-=dt;if(R.poison.tick<=0){const p=R.poison;p.tick=1;R.hp-=p.d;SFX.poison();ft(R.px,R.py-.7,'-'+p.d,'#b46aff');if(--p.t<=0)R.poison=null;if(R.hp<=0)R.dying=true}}
-  updateBossFx(F,dt);updateFires(dt);updateBombs(dt);
+  warlockArrive(F,dt);updateBossFx(F,dt);updateFires(dt);updateBombs(dt);
   // projectiles: stop at the first wall or creature they touch
   for(const p of R.proj){const n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.15));
     for(let s=0;s<n&&!p.dead;s++){p.x+=p.vx*dt/n;p.y+=p.vy*dt/n;
@@ -2277,7 +2356,7 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
   for(const c of F.chests){ob(c,c.open&&!(c.left&&c.left.length)?sprChestOpen:sprChest);if(!c.open){const sealed=c.guards&&c.guards.some(g=>!g.dead);const gx=c.x*TS-cx+16,gy=c.y*TS-cy+16;ctx.fillStyle=sealed?`rgba(255,70,70,${.15+.1*Math.sin(t*4)})`:`rgba(255,216,74,${.2+.15*Math.sin(t*6)})`;ctx.beginPath();ctx.arc(gx,gy,22,0,7);ctx.fill()}}
   for(const g of F.golds)if(!g.got)ob(g,gemSpr(g.spr||'sapphire'));for(const p of F.pots)if(!p.got)ob(p,sprPot);
   drawFires(cx,cy,t);
-  for(const m of F.mons){if(m.dead)continue;const sz=m.boss?(R.f===MAXF&&m.e.name==='The Abyss Heart'?72:56):m.small?SNAKE_SZ:32;const wk=m.wind>0?1-m.wind/m.windMax:0;
+  for(const m of F.mons){if(m.dead)continue;const sz=m.boss?(R.f===MAXF&&m.e.name==='The Abyss Heart'?72:m.wl?64:56):m.shape==='warlock'?64:m.small?SNAKE_SZ:32;const wk=m.wind>0?1-m.wind/m.windMax:0;
     const bob=m.wind>0?0:Math.sin(t*5+m.x*3)*2,jit=m.wind>0?rnd(-1,1)*wk*2:0;const mx=m.x*TS-cx,my=m.y*TS-cy,sx=mx-sz/2+jit,sy=my-sz/2+bob-(m.boss?6:0);
     if(m.wind>0&&m.intent==='smash'){const rr=(m.r+1.4)*TS;ctx.fillStyle=`rgba(255,60,40,${.1+.18*wk})`;ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.fill();ctx.strokeStyle=`rgba(255,110,60,${.5+.5*wk})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,rr*wk,0,7);ctx.stroke();ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.stroke()}
     if(m.cast>0){const k=clamp(1-m.cast/NEC_CAST,0,1);ctx.strokeStyle=`rgba(64,255,128,${.3+.5*k})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(mx,my+12,10+k*14,4+k*5,0,0,7);ctx.stroke()}
@@ -2296,7 +2375,7 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     if(m.wind>0){ctx.fillStyle='#ff4a4a';ctx.font='bold 26px VT323,monospace';ctx.textAlign='center';ctx.fillText('!',mx,sy-10);ctx.textAlign='left'}
     const e=m.e;if(e.hp<e.max||m.elite||m.boss||m.gob){const bw=Math.max(26,sz*.9);bar(mx-bw/2,sy-6,bw,4,e.hp/e.max,m.boss?'#ff4a4a':m.elite?'#ffd84a':'#7be08a')}
     if(m.elite||m.boss||m.gob){ctx.fillStyle=m.boss?'#ff7a7a':'#ffd84a';ctx.font='18px VT323,monospace';ctx.textAlign='center';ctx.fillText(m.boss?e.name:m.gob?'Loot Goblin':'Chest guardian',mx,sy-14);ctx.textAlign='left'}}
-  drawLove(cx,cy,t);drawAllies(cx,cy,t);drawCape(cx,cy,t);
+  drawWarlockFx(F,cx,cy,t);drawLove(cx,cy,t);drawAllies(cx,cy,t);drawCape(cx,cy,t);
   // player
   const px=R.px*TS-cx,py=R.py*TS-cy;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px,py+13,10,4,0,0,7);ctx.fill();
   if(R.hurtT>0)ctx.filter='brightness(1.6) sepia(1) saturate(5) hue-rotate(-40deg)';else if(R.invul>.45&&Math.floor(t*12)%2)ctx.globalAlpha=.4;
@@ -2316,7 +2395,7 @@ function drawExplore(t){const F=R.F,T_=tiles(F.b);
     const ph=Math.floor(t*rate);if(!RM&&ph!==R.beatPh){R.beatPh=ph;tone(62,.12,'sine',.1,45);tone(58,.1,'sine',.08,42,.16)}}}
   if(R.snareT>0){const px=R.px*TS-cx,py=R.py*TS-cy,k=Math.min(1,R.snareT*3);ctx.save();ctx.globalAlpha=k;ctx.strokeStyle='rgba(244,242,250,.85)';ctx.lineWidth=1.5;
     for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;ctx.beginPath();ctx.moveTo(px,py-4);ctx.lineTo(px+Math.cos(a)*20,py-4+Math.sin(a)*22);ctx.stroke()}for(const r of[8,15]){ctx.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI/4+.2;ctx.lineTo(px+Math.cos(a)*r,py-4+Math.sin(a)*r*1.1)}ctx.stroke()}ctx.restore()}
-  hud(F,cx,cy,t);drawIntro(t);if(R.darkT>0)drawDark(cx,cy) // banshee wail: 1.2s of darkness with a little light around you
+  hud(F,cx,cy,t);drawWarlockBar(F);drawTaunt(t);drawIntro(t);if(R.darkT>0)drawDark(cx,cy) // banshee wail: 1.2s of darkness with a little light around you
   if(R.fade>0){ctx.fillStyle=`rgba(0,0,0,${R.fade*2})`;ctx.fillRect(0,0,W,H)}}
 /* the way down: a golden ladder in a dark hole with a bright stone rim, a soft pulsing glow and a bobbing arrow, so it stands out
    on every floor colour. While a boss still guards it, it glows red and has no arrow. */
