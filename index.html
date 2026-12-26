@@ -1050,7 +1050,7 @@ function reveal(force){const F=R.F,tx=Math.floor(R.px),ty=Math.floor(R.py),ti=ty
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;if(F.g[ni]||F.dist[ni]>=0)continue;F.dist[ni]=d+1;q.push(ni)}}}
 
 function updateExplore(dt){
-  if(R.hold>0){R.hold-=dt;mouse.power=false;return} // just back from the menu: everything waits
+  if(R.hold>0){R.hold-=dt;R.fade=Math.max(0,R.fade-dt);mouse.power=false;return} // just back from the menu: everything waits
   const F=R.F;let dx=0,dy=0;
   if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;if(TOUCH.mv){dx=TOUCH.mx;dy=TOUCH.my}
   if(dx||dy){const l=Math.hypot(dx,dy),sp=4.6*(hasBuff('swift')?1.3:1)*(1+gearB('ms')/100)*(skRanged('r3')?1.12:1)*(R.slowT>0?.55:1)*(R.snareT>0?0:1)*dt/l;if(R.phaseT>0){R.px=Math.max(1.3,Math.min(MW-1.3,R.px+dx*sp));R.py=Math.max(1.3,Math.min(MH-1.3,R.py+dy*sp))} // Wraith Walk: walls don't block
