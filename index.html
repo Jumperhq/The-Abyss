@@ -611,14 +611,17 @@ let S=newS();
 const SLOT_N=3,SLOTK='deep101-slot',RECK='deep101-records-v1';
 const slotKey=n=>n===1?SAVEKEY:SAVEKEY+'-s'+n;
 let SLOT=0;
-function save(){if(!SLOT)return;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(S))}catch(e){}}
+/* In the dungeon the save also holds the run itself (S.run, see SAVING A RUN), written in one go with your loot so the two always match. */
+function save(){if(!SLOT)return;let o=S;if(R&&R.F&&state!=='dead')try{o={...S,run:packRun()}}catch(e){console.error(e)}
+  const j=JSON.stringify(o);try{localStorage.setItem(slotKey(SLOT),j)}catch(e){dropFloors(SLOT);try{localStorage.setItem(slotKey(SLOT),j)}catch(e){}}} // storage full: your save matters more than the other floors
 function useSlot(n){SLOT=n;try{localStorage.setItem(SLOTK,n)}catch(e){}}
 /* what is in a slot, without loading it: null when empty, {bad:1} when it can't be read */
 function peekSlot(n){try{const j=localStorage.getItem(slotKey(n));if(!j)return null;try{return JSON.parse(j)||{bad:1}}catch(e){return{bad:1}}}catch(e){return null}}
 const slotList=()=>Array.from({length:SLOT_N},(_,i)=>i+1);
 /* load the slot played last, or else the first one that works. The sound setting stays as it is. */
 function loadLast(){let l=1;try{l=+localStorage.getItem(SLOTK)||1}catch(e){}SLOT=0;for(const n of[l,...slotList()])if(load(n))return true;const m=S.mute;S=newS();if(m)S.mute=m;return false}
-function dropSlot(n){try{localStorage.removeItem(slotKey(n))}catch(e){}if(SLOT===n)SLOT=0}
+function dropFloors(n){try{localStorage.removeItem(slotKey(n)+'-floors')}catch(e){}}
+function dropSlot(n){dropFloors(n);try{localStorage.removeItem(slotKey(n))}catch(e){}if(SLOT===n)SLOT=0}
 /* Records shared by every slot: whether the game was ever beaten (unlocks hardcore) and the best clear times. */
 let REC={won:false,runs:[]};
 const REC_MAX=10;
@@ -722,6 +725,7 @@ const potCost=()=>COST_X*(25+3*S.deepest), scrCost=()=>COST_X*(120+20*S.deepest)
 const dmgCalc=(a,d)=>Math.max(1,a*a/(a+d));
 
 /* ================= FLOOR GEN ================= */
+function wallTiles(F){for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(!F.g[y*MW+x])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<MW&&ny<MH)F.wv[ny*MW+nx]=1}}}
 function genFloor(f){
   const g=new Uint8Array(MW*MH).fill(1),rooms=[];const target=ri(9,12);
   for(let t=0;t<300&&rooms.length<target;t++){const w=ri(5,10),h=ri(4,7),x=ri(1,MW-w-2),y=ri(1,MH-h-2);
@@ -740,7 +744,7 @@ function genFloor(f){
   const b=biomeOf(f),F={f,b,g,rooms,ex:new Uint8Array(MW*MH),vis:new Uint8Array(MW*MH),wv:new Uint8Array(MW*MH),dist:new Int16Array(MW*MH).fill(-1),
     up:{x:start.cx,y:start.cy},down:f<MAXF?{x:end.cx,y:end.cy}:null,way:null,chests:[],golds:[],pots:[],mons:[],boss:isBossF(f)||f===MAXF,bossDead:false};
   if((f%10===1&&f>1)||f===MAXF)F.way={x:start.cx+2,y:start.cy}; // F.way = the angel fountain (waystones are gone)
-  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(!g[y*MW+x])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<MW&&ny<MH)F.wv[ny*MW+nx]=1}}
+  wallTiles(F);
   const rp=r=>({x:ri(r.x,r.x+r.w-1),y:ri(r.y,r.y+r.h-1)});
   const used=new Set([F.up.x+','+F.up.y]);if(F.down)used.add(F.down.x+','+F.down.y);if(F.way)used.add(F.way.x+','+F.way.y);
   const free=r=>{for(let i=0;i<30;i++){const p=rp(r);if(!used.has(p.x+','+p.y)){used.add(p.x+','+p.y);return p}}return rp(r)};
@@ -805,9 +809,12 @@ const sprGob=pcanvas(x=>{const O='#14101c',G='#5cb04a',g='#3a7a30',S='#8a6a3a',s
   R_(x,'#fff',4,5,2,2);R_(x,'#fff',7,5,2,2);R_(x,'#c02020',5,6,1,1);R_(x,'#c02020',8,6,1,1);R_(x,g,4,8,5,1);R_(x,'#fffbe8',5,8,1,1);R_(x,'#fffbe8',7,8,1,1);
   R_(x,O,3,10,8,4);R_(x,'#7a4a8a',4,10,6,3);R_(x,G,2,11,1,2);R_(x,G,11,11,1,2); // tunic and arms
   R_(x,O,4,13,2,3);R_(x,O,8,13,2,3);R_(x,g,4,13,1,2);R_(x,g,8,13,1,2)});
-function addGoblin(F){const up=F.up,dn=F.down;
+/* steps to the ladder from every tile, which is how the goblin finds his way */
+function ladderDist(F){const dn=F.down;
   const dist=new Int16Array(MW*MH).fill(-1),q=[dn.y*MW+dn.x];dist[q[0]]=0;
   for(let h=0;h<q.length;h++){const c=q[h],cx=c%MW,cy=(c/MW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;if(F.g[ni]||dist[ni]>=0)continue;dist[ni]=dist[c]+1;q.push(ni)}}
+  return dist}
+function addGoblin(F){const up=F.up,dist=ladderDist(F);
   let sp=null;for(const[dx,dy]of[[1,1],[-1,1],[1,-1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]]){const x=up.x+dx,y=up.y+dy;if(!solid(F,x,y)&&dist[y*MW+x]>0&&!(F.way&&F.way.x===x&&F.way.y===y)){sp={x,y};break}}
   if(!sp)return;const f=F.f,max=Math.round((12+5.5*f+.02*f*f)*3.75*RT.hpMul*MOB_HP);
   const e={name:'Loot Goblin',shape:'goblin',beh:'gob',max,hp:max,atk:0,def:Math.round(1+.8*f)};
@@ -831,7 +838,7 @@ function hitGob(m,mu,pw){const ps=pst(),e=m.e,cr=Math.random()*100<ps.crit;
   ft(m.x,m.y-m.r-.3,cr?d+'!':''+d,cr?'#ffd84a':'#fff',cr||pw);burst(m.x,m.y,cr?'#ffd84a':'#ff5a5a',cr?10:5);
   if(Math.random()<.625){const gm=enemyGem(R.f,0);addGems(gm);SFX.gold();const gc=GEM[Object.keys(gm)[0]].c;burst(m.x,m.y-.2,gc,8,4)} // half the hits pop a gem
   if(e.hp<=0){m.dead=true;S.kills++;SFX.kill();burst(m.x,m.y,'#ffd84a',30,6);const big=gemsFor(Math.round((30+R.f*12.5)*rnd(.9,1.3)*1.25));addGems(big);SFX.victory(false);
-    ft(m.x,m.y-.8,'JACKPOT!','#ffd84a',true);toast('You caught the loot goblin! His whole sack spills out!','#ffd84a');save()}
+    ft(m.x,m.y-.8,'JACKPOT!','#ffd84a',true);toast('You caught the loot goblin! His whole sack spills out!','#ffd84a');R.sv=0}
   return cr}
 
 
@@ -976,15 +983,60 @@ function drawLove(cx,cy,t){const F=R.F;if(F.f!==MAXF||!F.bossDead)return;if(!R.l
 /* ================= RUN ================= */
 let state='title',R=null,keys={},panelOpen=false,B=null;
 const toasts=[];const toast=(t,c='#fff')=>{toasts.push({t:tt(t),c,life:2.8})};
-function newRun(startF){R={f:startF,floors:{},px:0,py:0,hp:pst().maxhp,inv:0,fade:0,chan:0,invul:0,face:1,walk:0,F:null,poison:null,aim:0,atkCD:0,pwCD:0,proj:[],fx:[],ft:[],rings:[],swing:null};S.runs++;enterFloor(startF,'up')}
+const baseRun=()=>({id:0,floors:{},px:0,py:0,hp:1,inv:0,fade:0,chan:0,invul:0,face:1,walk:0,F:null,poison:null,aim:0,atkCD:0,pwCD:0,proj:[],fx:[],ft:[],rings:[],swing:null});
+function newRun(startF){R=baseRun();R.id=Date.now();R.f=startF;R.hp=pst().maxhp;S.runs++;enterFloor(startF,'up')}
 function getFloor(f){if(!R.floors[f])R.floors[f]=genFloor(f);return R.floors[f]}
 function enterFloor(f,at){perfGrace=600;R.f=f;R.F=getFloor(f);R.proj=[];R.rings=[];R.swing=null;R.zones=[];R.timers=[];R.fires=[];R.bombs=[];R.fz=0;R.fzT=0;R.slowT=0;R.snareT=0;R.snareImm=0;R.phaseT=0;R.darkT=0;const p=at==='up'?R.F.up:(R.F.down||R.F.up);R.px=p.x+.5;R.py=p.y+.5;R.fade=.5;
   for(const a of R.allies||[]){a.x=R.px;a.y=R.py;a.rise=.4}
   {const tx=Math.floor(R.px),ty=Math.floor(R.py);R.safeRoom=R.F.rooms.find(r=>tx>=r.x&&tx<r.x+r.w&&ty>=r.y&&ty<r.y+r.h)||null;R.safeT=at==='down'&&R.safeRoom?.5:0} // going back up: the arrival room only stays safe for half a second
-  if(f>S.deepest){S.deepest=f}reveal(true);wlTaunt(f)}
+  if(f>S.deepest){S.deepest=f}reveal(true);wlTaunt(f);saveFloors();save()}
 function solid(F,tx,ty){return tx<0||ty<0||tx>=MW||ty>=MH||F.g[ty*MW+tx]===1}
 function boxFree(F,x,y,h,hy=h){return!(solid(F,Math.floor(x-h),Math.floor(y-hy))||solid(F,Math.floor(x+h),Math.floor(y-hy))||solid(F,Math.floor(x-h),Math.floor(y+hy))||solid(F,Math.floor(x+h),Math.floor(y+hy)))}
 function tryMove(F,o,dx,dy,h,hy=h){if(dx&&boxFree(F,o.x+dx,o.y,h,hy))o.x+=dx;if(dy&&boxFree(F,o.x,o.y+dy,h,hy))o.y+=dy}
+/* ================= SAVING A RUN ================= */
+/* Closing the game in the dungeon must gain you nothing, so the save holds the whole fight: you, the monsters, and what is in the air.
+   It is written once a second, and in the same frame as any hit or kill. Continue puts you back there, frozen for RUN_HOLD seconds.
+   Monsters and chests point at each other (a chest and its guards, a necromancer and his skeletons), so they are stored in lists and
+   referred to by number: {$m:3} is monster 3, {$c:0} is chest 0. New plain fields on R, F or a monster are saved without extra work.
+   The other floors of the run hardly ever change, so they have a key of their own, written when you change floors. */
+const RUN_HOLD=2,RUN_SAVE=1,RUN_FLOORS=10; // floors further away than this are made anew after a reload, to keep the save small
+const NO_R=new Set(['F','floors','timers','fx','ft','rings','swing','cam','zaps','wlz','shake','beatPh','hurtT','recoil','dying','sv','hold']); // effects and things worked out again
+const NO_F=new Set(['g','ex','vis','dist','wv','mons','chests']);
+const NO_O=new Set(['pack','gdist','last','say','sayEnd','wardFt','fireT']); // the last five are times on this page's own clock, meaningless after a reload
+const isMon=v=>!!v.e&&v.stun!==undefined,isChest=v=>Array.isArray(v.guards);
+function packer(F){const mons=F.mons.filter(m=>!m.dead),chests=[...F.chests],live=mons.length,ids=new Map(mons.map((m,i)=>[m,i]));
+  const body=(o,no)=>{const q={};for(const k in o){if(no.has(k))continue;const v=enc(o[k]);if(v!==undefined)q[k]=v}return q};
+  const enc=v=>{if(typeof v==='number')return Number.isInteger(v)?v:Math.round(v*1e4)/1e4;if(v===null||typeof v==='string'||typeof v==='boolean')return v;if(typeof v!=='object')return undefined;
+    if(Array.isArray(v))return v.map(enc);if(Object.getPrototypeOf(v)!==Object.prototype)return undefined;
+    if(isMon(v)){if(!ids.has(v)){ids.set(v,mons.length);mons.push(v)}return{$m:ids.get(v)}}
+    if(isChest(v))return{$c:chests.indexOf(v)};return body(v,NO_O)};
+  // mons grows while it is walked: dead ones that something still points at come along at the end
+  const out=()=>{const C=chests.map(c=>body(c,NO_O)),f=body(F,NO_F),M=[];for(let i=0;i<mons.length;i++)M.push(body(mons[i],NO_O));
+    let g='';for(let i=0;i<F.g.length;i+=4)g+=(F.g[i]*8+F.g[i+1]*4+F.g[i+2]*2+F.g[i+3]).toString(16);return{f,g,M,C,live}};
+  return{enc,body,out,ids}}
+function unpackFloor(d,rest){const M=d.M.map(()=>({})),C=d.C.map(()=>({}));
+  const dec=v=>{if(v===null||typeof v!=='object')return v;if(Array.isArray(v))return v.map(dec);if('$m'in v)return M[v.$m];if('$c'in v)return C[v.$c];const q={};for(const k in v)q[k]=dec(v[k]);return q};
+  const n=MW*MH,g=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=parseInt(d.g[i>>2],16)>>(3-(i&3))&1;
+  const F=Object.assign(dec(d.f),{g,ex:new Uint8Array(n).fill(1),vis:new Uint8Array(n),wv:new Uint8Array(n),dist:new Int16Array(n).fill(-1)});wallTiles(F);
+  d.M.forEach((q,i)=>{Object.assign(M[i],dec(q));M[i].pack=[M[i].e];if(M[i].gob)M[i].gdist=ladderDist(F)});
+  d.C.forEach((q,i)=>{Object.assign(C[i],dec(q));if(C[i].near)C[i].near=0});F.chests=C;F.mons=M.slice(0,d.live);return rest?{F,rest:dec(rest)}:F}
+function packRun(){const P=packer(R.F),redo=new Set(),timers=[];
+  // a boss move that is still being cast can't be stored (its next steps are code), so after a reload he simply starts that move again
+  for(const q of R.timers||[]){if(q.done)continue;if(q.split)timers.push({t:q.t,split:P.enc(q.split)});else if(q.own&&!q.own.dead&&!(q.own.ward>0))redo.add(q.own)}
+  const r=P.body(R.zones&&redo.size?{...R,zones:R.zones.filter(z=>!redo.has(z.own)&&!redo.has(z.src))}:R,NO_R),d=P.out();
+  for(const m of redo){const q=d.M[P.ids.get(m)];q.abT=0;q.busy=0;q.crouch=0;if(m.wl)q.mv=Math.max(0,m.mv-1)}
+  return{v:1,r,d,timers,cape:Math.round(capeCD*100)/100}}
+function saveFloors(){if(!SLOT)return;try{const fl={};for(const k in R.floors)if(+k!==R.f&&Math.abs(k-R.f)<=RUN_FLOORS)fl[k]=packer(R.floors[k]).out();
+  if(Object.keys(fl).length)localStorage.setItem(slotKey(SLOT)+'-floors',JSON.stringify({id:R.id,fl}));else dropFloors(SLOT)}catch(e){dropFloors(SLOT)}}
+/* back into the saved run; false when there is none or it can't be read */
+function resumeRun(){const d=S.run;delete S.run;if(!d)return false;
+  try{const{F,rest}=unpackFloor(d.d,{r:d.r,timers:d.timers}),q=Object.assign(baseRun(),rest.r);q.F=F;q.floors={[q.f]:F};q.timers=[];
+    try{const o=JSON.parse(localStorage.getItem(slotKey(SLOT)+'-floors')||'null');if(o&&o.id===q.id)for(const k in o.fl)if(+k!==q.f)q.floors[k]=unpackFloor(o.fl[k])}catch(e){console.error(e)} // those floors are made anew
+    R=q;for(const t of rest.timers)later(t.t,()=>snakeSplit(t.split),{split:t.split});
+    capeCD=d.cape||0;R.hold=RUN_HOLD;R.fade=.5;mouse.down=mouse.power=false;clearUI();reveal(true);state='explore';toast('Floor '+R.f+' - '+BIO[R.F.b].n,'#ffd84a');return true}
+  catch(e){console.error(e);R=null;toast('Your dungeon run could not be read','#ff7a7a');return false}}
+function continueGame(){if(resumeRun())return;if(S.introSeen)toTown();else startOpening()}
+function drawHold(){if(!R||!(R.hold>0))return;ctx.save();ctx.textAlign='center';ctx.font='22px "Press Start 2P",monospace';const y=H*.3,txt='GET READY... '+Math.ceil(R.hold);ctx.fillStyle='rgba(10,6,16,.75)';ctx.fillRect(W/2-190,y-34,380,52);ctx.fillStyle='#ffd84a';ctx.fillText(txt,W/2,y+3);ctx.restore()}
 let lastTile=-1;
 function reveal(force){const F=R.F,tx=Math.floor(R.px),ty=Math.floor(R.py),ti=ty*MW+tx;if(!force&&ti===lastTile)return;lastTile=ti;
   F.vis.fill(0);const RAD=8;
@@ -998,6 +1050,7 @@ function reveal(force){const F=R.F,tx=Math.floor(R.px),ty=Math.floor(R.py),ti=ty
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;if(F.g[ni]||F.dist[ni]>=0)continue;F.dist[ni]=d+1;q.push(ni)}}}
 
 function updateExplore(dt){
+  if(R.hold>0){R.hold-=dt;mouse.power=false;return} // just back from the menu: everything waits
   const F=R.F;let dx=0,dy=0;
   if(keys.ArrowLeft||held('left'))dx--;if(keys.ArrowRight||held('right'))dx++;if(keys.ArrowUp||held('up'))dy--;if(keys.ArrowDown||held('down'))dy++;if(TOUCH.mv){dx=TOUCH.mx;dy=TOUCH.my}
   if(dx||dy){const l=Math.hypot(dx,dy),sp=4.6*(hasBuff('swift')?1.3:1)*(1+gearB('ms')/100)*(skRanged('r3')?1.12:1)*(R.slowT>0?.55:1)*(R.snareT>0?0:1)*dt/l;if(R.phaseT>0){R.px=Math.max(1.3,Math.min(MW-1.3,R.px+dx*sp));R.py=Math.max(1.3,Math.min(MH-1.3,R.py+dy*sp))} // Wraith Walk: walls don't block
@@ -1016,7 +1069,8 @@ function updateExplore(dt){
   // monsters
   updateCombat(F,dt);if(R.dying){lose();return}
   // scroll
-  if(R.chan>0){R.chan-=dt;if(R.chan<=0){R.chan=0;SFX.teleport();toast('Back in town!','#7be08a');toTown(false)}}
+  if(R.chan>0){R.chan-=dt;if(R.chan<=0){R.chan=0;SFX.teleport();toast('Back in town!','#7be08a');toTown(false);return}}
+  R.sv=(R.sv||0)-dt;if(R.sv<=0){R.sv=RUN_SAVE;save()}
 }
 /* chests: 2 pieces of gear (luck 2 vs 1.15, never Common), plus a 35% bonus roll for a Rare/Epic/Legendary weapon
    (Lucky Clover raises both the chance and the rarity), plus gems and consumables */
@@ -1032,7 +1086,7 @@ function openChest(c){const f=R.f;c.near=1;const items=[],lk=hasBuff('luck')?2:1
   const gemsC=gemsFor(Math.round((40+f*18)*rnd(.9,1.4)*lk*1.25));addGems(gemsC,true);const gold=gemVal(gemsC); // chest gems +25%
   let pots=Math.random()<.075?1:0;if(pots&&Math.random()<.3)pots++;pots*=lk;S.potions+=pots; // 75% fewer chest potions
   const scr=0; // Return to Town is unlimited now, chests no longer drop it
-  startChestFx(c,items,gold,pots,scr,gemsC)}
+  startChestFx(c,items,gold,pots,scr,gemsC);save()} // saved before you see it, so reloading can't re-roll a chest
 function takeChestLeft(c,quiet){while(c.left.length&&S.inv.length<S.slots){const it=c.left.shift();S.inv.push(it);if(!quiet)toast('Chest: '+it.name,RAR[it.rar].c)}
   if(c.left.length){toast('Backpack full - '+c.left.length+' item(s) left in the chest','#ff7a7a');bagsFull()}}
 /* ================= SETTINGS (key binds + volumes, kept apart from the save so New Game keeps them) ================= */
@@ -1511,8 +1565,10 @@ function hitMon(m,mu,nx,ny,pw,ty){if(m.gob)return hitGob(m,mu,pw);const ps=pst()
 /* ================= BOSS ABILITIES ================= */
 /* Every floor boss has a signature move on its own timer, on top of its normal attacks.
    zone = a telegraphed danger area that goes off after t seconds; later = run something after a delay. */
-function later(t,fn){R.timers.push({t,fn})}
-function zone(o){R.zones.push(Object.assign({max:o.t},o))}
+let CASTER=null; // the boss whose move is starting right now: its timers and zones remember him (see packRun)
+function later(t,fn,o){R.timers.push({t,fn,own:CASTER,...o})}
+function zone(o){R.zones.push(Object.assign({max:o.t},CASTER?{own:CASTER}:null,o))}
+function castMove(m,go){CASTER=m;try{go()}finally{CASTER=null}}
 function bossHit(m,mul){return dmgCalc(m.e.atk*mul,pst().def)*rnd(.9,1.1)}
 const toP=m=>Math.atan2(R.py-m.y,R.px-m.x);
 function eShot(m,a,o={}){const sp=o.sp||6;R.proj.push(Object.assign({x:m.x,y:m.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:o.life||2,p:false,dmg:bossHit(m,o.mul||.8),src:m,c:o.c||BIO[R.F.b].e,a},o))}
@@ -1555,7 +1611,7 @@ const BOSS_AB={
 /* returns true while the boss is busy with its signature move */
 function bossTick(F,m,dt){const A=BOSS_AB[m.e.name];if(!A)return false;if(m.busy>0){m.busy-=dt;m.face=R.px>=m.x?1:-1;return true}
   if(!m.chase||R.dying)return false;if(m.abT==null){m.abT=1.5;toasts.push({t:m.e.name+' '+A.d+'!',c:'#ff9a7a',life:5})}
-  m.abT-=dt;if(m.abT<=0&&!(m.wind>0)){m.abT=A.cd;A.go(F,m);return m.busy>0}return false}
+  m.abT-=dt;if(m.abT<=0&&!(m.wind>0)){m.abT=A.cd;castMove(m,()=>A.go(F,m));return m.busy>0}return false}
 function updateBossFx(F,dt){R.zones=R.zones||[];R.timers=R.timers||[];R.slowT=Math.max(0,(R.slowT||0)-dt);
   for(const q of R.timers){q.t-=dt;if(q.t<=0&&!q.done){q.done=true;q.fn()}}R.timers=R.timers.filter(q=>!q.done);
   for(const z of R.zones){z.t-=dt;if(z.t>0||z.done)continue;z.done=true;
@@ -1645,7 +1701,7 @@ function warlockTick(F,m,dt){m.aggro=6;m.chase=true;m.face=R.px>=m.x?1:-1;
     if(m.ward<=0||m.serv.every(s=>s.dead)){m.ward=0;m.abT=1;m.stun=1.5;ft(m.x,m.y-m.r-.9,'WARD BROKEN','#ffd84a',true);SFX.clank();burst(m.x,m.y,WL_COL,30,6);wlSay(m,'No!',1.2)}return true}
   if(m.busy>0){m.busy-=dt;return true}
   m.abT-=dt;if(m.abT<=0&&!(m.wind>0)){m.abT=WL_CD[m.wp];const L=WL_MOVES[m.wp],pd=Math.hypot(R.px-m.x,R.py-m.y);
-    if(pd<2.2||pd>7||!lineClear(F,m.x,m.y,R.px,R.py))wlBlink(F,m);WL_MV[L[m.mv++%L.length]](F,m);return true}
+    if(pd<2.2||pd>7||!lineClear(F,m.x,m.y,R.px,R.py))wlBlink(F,m);castMove(m,()=>WL_MV[L[m.mv++%L.length]](F,m));return true}
   return false}
 function wlZap(F,z){let L=0;while(L<z.r&&!solid(F,Math.floor(z.x+Math.cos(z.cone)*L),Math.floor(z.y+Math.sin(z.cone)*L)))L+=.2;const p=[];for(let i=0;i<=10;i++){const k=i/10*L,o=i&&i<10?rnd(-.3,.3):0;p.push([z.x+Math.cos(z.cone)*k-Math.sin(z.cone)*o,z.y+Math.sin(z.cone)*k+Math.cos(z.cone)*o])}
   (R.wlz=(R.wlz||[]).filter(q=>q.end>performance.now())).push({p,end:performance.now()+220});noise(.3,.18,2400);tone(900,.25,'sawtooth',.05,120)}
@@ -1665,7 +1721,7 @@ function drawWarlockBar(F){const m=F.f===MAXF&&F.mons.find(q=>q.wl&&!q.dead);if(
 function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX.kill();burst(m.x,m.y,BIO[R.F.b].a,24,6);
   if(m.shape==='necro'&&m.raised)for(const s of m.raised)if(!s.dead){burst(s.x,s.y,'#e8e4d0',14,3);killMon(s)} // his skeletons crumble with him
   if(m.shape==='demon'){(R.fires=R.fires||[]).push({x:m.x,y:m.y,t:IMP_FIRE_T,atk:e.atk,tick:0});noise(.3,.12,700)} // imps leave a patch of fire where they die
-  if(m.shape==='snake'&&!m.small&&!e.boss)later(.12,()=>snakeSplit(m)); // a moment later, so the blow that killed it can't hit the small ones too
+  if(m.shape==='snake'&&!m.small&&!e.boss)later(.12,()=>snakeSplit(m),{split:m}); // a moment later, so the blow that killed it can't hit the small ones too
   if(S.tut===1){S.tut=2;const it=makeItem(f,{kind:'weapon',rar:1});S.inv.push(it);toast('Loot: '+it.name,RAR[it.rar].c);dropFx(it,m,false)} // new game: the first kill always drops an Uncommon weapon
   if(skill('c3')&&!m.summon&&!m.small)capeCD=Math.max(0,capeCD-1); // Soul Thread
   if(m.summon||m.small)return; // summoned minions and small snakes drop nothing
@@ -1683,7 +1739,7 @@ function killMon(m){if(m.dead)return;const f=R.f,e=m.e;m.dead=true;S.kills++;SFX
       const wh=recordWin();ui(`<div class="pnl" style="width:560px"><h1>VICTORY</h1><h2 class="grn">THE WARLOCK OF THE ABYSS IS DEAD!</h2><div class="center"><img src="${sprLove.toDataURL()}" style="width:96px;height:96px;image-rendering:pixelated"><br><span style="color:#ff8ab0">His spell breaks and the ropes fall away.<br>She runs across the room and throws her arms around you. You came all this way for her, and she knew you would.</span></div>${wh}<div class="center"><button class="btn go" data-a="close">CONTINUE</button></div></div>`)}
     else if(R.f===MAXF&&e.name==='The Abyss Heart')heartFalls(m);
     else toast(e.name+(R.f===MAXF?' is slain!':' is slain! The stairs down are unsealed.'),'#7be08a')}
-  save()}
+  R.sv=0} // saved at the end of this frame
 /* imp death fire: burns for 2 seconds, singes you twice a second while you stand in it */
 const IMP_FIRE_T=2,IMP_FIRE_R=.6;
 function updateFires(dt){if(!R.fires||!R.fires.length)return;
@@ -1700,7 +1756,7 @@ function drawFires(cx,cy,t){for(const f of R.fires||[]){const x=f.x*TS-cx,y=f.y*
       ctx.fillStyle='#fff2a0';ctx.fillRect(x+ox-1,y+oy-3,2,3)}}
   ctx.globalAlpha=1}
 function hurtPlayer(d,m){if(R.invul>0||R.dying)return;const ps=pst();d=Math.max(1,Math.round(d*(hasBuff('stone')?.85:1)*(skMelee('w3')?.85:1)));
-  R.hp-=d;R.invul=.4;R.hurtT=.3;R.shake=Math.max(R.shake||0,.2);SFX.hurt(d>ps.maxhp*.15);ft(R.px,R.py-.7,'-'+d,'#ff5a5a',true);burst(R.px,R.py,'#d8403a',6);
+  R.hp-=d;R.sv=0;R.invul=.4;R.hurtT=.3;R.shake=Math.max(R.shake||0,.2);SFX.hurt(d>ps.maxhp*.15);ft(R.px,R.py-.7,'-'+d,'#ff5a5a',true);burst(R.px,R.py,'#d8403a',6);
   if(R.chan>0){R.chan=0;toast('Return to Town fizzled!','#ff7a7a')}
   if(hasBuff('thorns')&&m&&!m.dead){const td=wlGuard(m,Math.max(1,Math.round(d*.25)));m.e.hp=Math.max(0,m.e.hp-td);m.flash=.14;ft(m.x,m.y-m.r-.3,''+td,'#8ac050');if(m.e.hp<=0)killMon(m)}
   if(R.hp<=0)R.dying=true}
@@ -1731,7 +1787,7 @@ function updateCombat(F,dt){
   else if(mouse.down&&R.atkCD<=0)playerAttack(false);
   if(R.swing){R.swing.t+=dt;if(R.swing.t>=R.swing.dur+.08)R.swing=null}
   // poison ticks once a second
-  if(R.poison){R.poison.tick-=dt;if(R.poison.tick<=0){const p=R.poison;p.tick=1;R.hp-=p.d;SFX.poison();ft(R.px,R.py-.7,'-'+p.d,'#b46aff');if(--p.t<=0)R.poison=null;if(R.hp<=0)R.dying=true}}
+  if(R.poison){R.poison.tick-=dt;if(R.poison.tick<=0){const p=R.poison;p.tick=1;R.hp-=p.d;R.sv=0;SFX.poison();ft(R.px,R.py-.7,'-'+p.d,'#b46aff');if(--p.t<=0)R.poison=null;if(R.hp<=0)R.dying=true}}
   warlockArrive(F,dt);updateBossFx(F,dt);updateFires(dt);updateBombs(dt);
   // projectiles: stop at the first wall or creature they touch
   for(const p of R.proj){const n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.15));
@@ -1797,20 +1853,20 @@ function loseHard(){SFX.death();const n=SLOT,f=R.f,m=S.mute;S.deaths++;dropSlot(
   R=null;S=newS();if(m)S.mute=m}
 function lose(){if(S.hc){loseHard();return}SFX.death();const n=S.inv.length,keep=Math.round(n*.2);const sh=[...S.inv].sort(()=>Math.random()-.5);const kept=sh.slice(0,keep);const lostN=n-keep;
   const lostG={},keptG={};for(const k in S.gems){const n=S.gems[k];if(!n)continue;const l=Math.round(n*.8);lostG[k]=l;keptG[k]=n-l}const gn=gemCount(S.gems),gl=gemCount(lostG);S.gems=keptG;S.inv=kept;S.deaths++;R.poison=null;
-  B=null;mouse.down=false;state='dead';save();
+  B=null;mouse.down=false;state='dead';save();dropFloors(SLOT);
   ui(`<div class="pnl" style="width:560px"><h1 class="red">YOU DIED</h1><div class="center">Lost <span class="red">${lostN}</span> of ${n} backpack items and <span class="red">${gl}</span> of ${gn} gems (80%).<br>Equipped gear and banked gold are safe.<br><span class="grn">Kept ${keep} item(s) and ${gn-gl} gem(s).</span></div><div class="center"><button class="btn go" data-a="totown">WAKE UP IN TOWN</button></div></div>`);
   R=null}
 
 /* ================= TOWN ================= */
 let T={tab:'smith'};
 function toTown(msg){if(!S.alc)rollAlc();if(!S.smith)rollSmith();S.bb=[]; // the blacksmith and alchemist keep their stock until you pay for new stock
-  R=null;B=null;state='town';S.hpfull=true;save();T.shop=null;T.swap=null;if(PANTS.on)pantsRest();TP={x:15,y:5.3,face:1,walk:0,stepT:0,block:'deep',fade:.35,moving:false};clearUI()}
+  R=null;B=null;state='town';S.hpfull=true;save();dropFloors(SLOT);T.shop=null;T.swap=null;if(PANTS.on)pantsRest();TP={x:15,y:5.3,face:1,walk:0,stepT:0,block:'deep',fade:.35,moving:false};clearUI()}
 function confirmTown(){ui(`<div class="pnl" style="width:520px"><h1>LEAVE THE DUNGEON?</h1><div class="center">Return to town to sell your loot.<br>Carried gold will be banked.</div><div class="center"><button class="btn go" data-a="totown">RETURN TO TOWN</button><button class="btn" data-a="close">STAY</button></div></div>`)}
 function itemRow(it,btns){return`<div class="row"><img src="${icon(it)}"><div class="nm"><span style="color:${RAR[it.rar].c}">${it.name}</span><br><span class="dim">${RAR[it.rar].n} · Lv ${it.f}  ${stat(it)}</span></div>${btns}</div>`}
 function invValue(){return S.inv.reduce((a,i)=>a+i.value,0)+gemVal(S.gems)}
 function townUI(){if(T.shop)renderShop();else clearUI()}
 /* angel fountain at the start of floors 11, 21, 31 ... 101: drink for a full heal and a poison cure */
-function drinkFountain(){if(R.F.way.used){SFX.deny();toast('The fountain has run dry.','#9a92b8');return}R.F.way.used=true;const mx=pst().maxhp;SFX.heal();setTimeout(()=>SFX.chime(),150);R.hp=mx;R.poison=null;R.drankT=1.2;
+function drinkFountain(){if(R.F.way.used){SFX.deny();toast('The fountain has run dry.','#9a92b8');return}R.F.way.used=true;R.sv=0;const mx=pst().maxhp;SFX.heal();setTimeout(()=>SFX.chime(),150);R.hp=mx;R.poison=null;R.drankT=1.2;
   burst(R.F.way.x+.5,R.F.way.y+.2,'#9ae6ff',26,4);burst(R.px,R.py,'#7be08a',16,3);ft(R.px,R.py-.8,'+'+mx,'#7be08a',true);toast('The angel\'s waters restore you.','#9ae6ff')}
 function wayMenu(){const f=R.f,att=S.wps.includes(f);
   ui(`<div class="pnl" style="width:560px"><h1 style="font-size:18px">WAYSTONE - FLOOR ${f}</h1><div class="center">${att?'<span class="grn">Attuned.</span>':'Not yet attuned.'} A safe place in the dark.</div><div class="center">
@@ -2180,7 +2236,7 @@ function settingsUI(){if(panelKind!=='settings'){SET.from=state;SET.wait=null}co
   <div class="setrow"><span>All sound</span><button class="btn ${S.mute?'bad':'go'}" data-a="setmute">${S.mute?'MUTED':'ON'}</button></div>
   ${TOUCH.on?'<h2 style="margin-top:10px">CONTROLS</h2><div>Left thumb: touch and drag to walk.<br>ATTACK: hold it to hit the nearest enemy, or hold it and drag to aim yourself.<br>USE lights up next to stairs, doors and fountains.</div>':`<h2 style="margin-top:10px">KEY BINDS</h2><div class="dim" style="margin-bottom:6px">Click a key, then press the new one (Esc cancels). Arrow keys always move, Space always uses, Esc always closes.</div>
   ${Object.keys(KB_DEF).map(a=>`<div class="setrow"><span>${KB_NAME[a]}</span><button class="btn ${SET.wait===a?'go':''}" data-a="setkey" data-k="${a}">${SET.wait===a?'PRESS A KEY...':keyLabel(CFG.kb[a])}</button></div>`).join('')}`}
-  <div class="center" style="margin-top:8px">${TOUCH.on?'':'<button class="btn" data-a="setreset">RESET KEYS</button>'}${state==='town'?'<button class="btn" data-a="totitle">SAVE AND QUIT TO MENU</button>':''}<button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
+  <div class="center" style="margin-top:8px">${TOUCH.on?'':'<button class="btn" data-a="setreset">RESET KEYS</button>'}${state==='town'||state==='explore'?'<button class="btn" data-a="totitle">SAVE AND QUIT TO MENU</button>':''}<button class="btn go" data-a="setclose">DONE (Esc)</button></div></div>`);panelKind='settings'}
 function closeSettings(){SET.wait=null;const f=SET.from;SET.from=null;if(f==='title'||state==='title')titleUI();else if(state==='town')townUI();else clearUI()}
 $('#ui').addEventListener('input',e=>{const r=e.target.closest('[data-vol]');if(!r)return;const k=r.dataset.vol;CFG[k]=+r.value;saveCfg();const l=$('#vol-'+k);if(l)l.textContent=CFG[k]+'%'});
 $('#ui').addEventListener('change',e=>{const r=e.target.closest('[data-vol]');if(r&&r.dataset.vol==='sfx')SFX.click()});
@@ -2202,13 +2258,13 @@ $('#ui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    case'slotnewok':newGame(i,HCSEL);break;
    case'slotdel':eraseUI(i,'load');break;
    case'slotdelok':dropSlot(i);if(!SLOT)loadLast();if(slotList().some(peekSlot))slotsUI('load');else titleUI();break;
-   case'slotplay':{const m=S.mute;save();if(!load(i)){toast('That save could not be read','#ff7a7a');loadLast();slotsUI('load');break}S.mute=m;if(S.introSeen)toTown();else startOpening();break}
+   case'slotplay':{const m=S.mute;save();if(!load(i)){toast('That save could not be read','#ff7a7a');loadLast();slotsUI('load');break}S.mute=m;continueGame();break}
    case'slotback':slotsUI(k);break;
    case'times':timesUI();break;
    case'title':titleUI();break;
-   case'totitle':save();SET.from=null;SET.wait=null;T.shop=null;T.swap=null;state='title';if(!SLOT)loadLast();titleUI();break;
+   case'totitle':save();if(R){const m=S.mute;R=null;B=null;mouse.down=false;if(!load(SLOT))loadLast();S.mute=m}SET.from=null;SET.wait=null;T.shop=null;T.swap=null;state='title';if(!SLOT)loadLast();titleUI();break;
    case'hcagain':newGame(i,true,true);break;
-   case'cont':if(S.introSeen)toTown();else startOpening();break;
+   case'cont':continueGame();break;
    case'tab':T.tab=b.dataset.t;T.swap=null;townUI();break;
    case'settings':settingsUI();break;
    case'setkey':SET.wait=SET.wait===k?null:k;settingsUI();break;
@@ -2264,6 +2320,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(state==='town'&&k==='Escape'&&panelKind==='char'){closeChar();return}
   if(state==='town'){if((act==='use'||k===' ')&&!panelOpen&&!e.repeat){const tp=townPick();if(tp)townUse(tp)}else if(k==='Escape'&&panelOpen){if(T.shop)leaveShop();else clearUI()}return}
   if(state==='explore'){
+    if(R.hold>0&&act!=='pack'&&k!=='Escape')return;
     if(act==='use'||k===' ')interact();
     else if(act==='pack'){SFX.page();if(panelOpen)clearUI();else invUI()}
     else if(k==='Escape'&&panelOpen)clearUI();
@@ -3114,7 +3171,7 @@ function startDive(){enterDungeon(1);save()}
 let HCSEL=false; // hardcore picked on the New Game screen
 /* quick: straight to floor 1, without the cutscene (starting again after a hardcore death) */
 function newGame(n,hc,quick){const m=S.mute;S=newS();S.tut=1;S.hc=hc?1:0;if(m)S.mute=m;useSlot(n);save();T.tab='descend';if(quick){S.introSeen=1;startDive()}else startOpening()}
-const slotText=o=>o.bad?'<span class="red">this save can\'t be read</span>':`${o.hc?'<span class="red">HARDCORE</span>, ':''}deepest floor ${+o.deepest||1}, ${fmt(+o.gold||0)}g, ${o.time==null||o.noTime?'':'played '+timeText(+o.time)+', '}${o.won?'<span class="grn">game beaten</span>':fmt(+o.kills||0)+' kills'}`;
+const slotText=o=>o.bad?'<span class="red">this save can\'t be read</span>':`${o.hc?'<span class="red">HARDCORE</span>, ':''}${o.run&&o.run.r?'in the dungeon on floor '+(+o.run.r.f||1)+', ':''}deepest floor ${+o.deepest||1}, ${fmt(+o.gold||0)}g, ${o.time==null||o.noTime?'':'played '+timeText(+o.time)+', '}${o.won?'<span class="grn">game beaten</span>':fmt(+o.kills||0)+' kills'}`;
 function slotsUI(mode){const nw=mode==='new';
   const rows=slotList().map(n=>{const o=peekSlot(n);
     const b=nw?`<button class="btn ${o?'bad':'go'}" data-a="slotnew" data-i="${n}">${o?'REPLACE':'START HERE'}</button>`:o?`${o.bad?'':`<button class="btn go" data-a="slotplay" data-i="${n}">PLAY</button>`}<button class="btn bad" data-a="slotdel" data-i="${n}">DELETE</button>`:'';
@@ -3150,7 +3207,7 @@ function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.m
   for(let i=toasts.length-1;i>=0;i--){toasts[i].life-=dt;if(toasts[i].life<=0)toasts.splice(i,1)}
   if(SLOT&&!document.hidden&&panelKind!=='settings'&&(state==='explore'||state==='town'||state==='chest'))S.time+=Math.min(1,gap/1000); // the clear clock
   if(state==='explore'&&!panelOpen)updateExplore(dt);if(state==='town'&&!panelOpen)updateTown(dt);if(state==='town')updatePants(dt);
-  if(state==='explore'||(state==='dead'&&R)){drawExplore(t);if(state==='explore')drawDrops(t,dt)}
+  if(state==='explore'||(state==='dead'&&R)){drawExplore(t);if(state==='explore'){drawDrops(t,dt);drawHold()}}
   else if(state==='chest'&&CH){drawExplore(t);drawChestFx(t,dt)}
   else drawTown(t);
   if(state==='opening')drawOpening(dt);
@@ -3161,7 +3218,7 @@ function frame(now){const gap=now-last;if(gap>70)noteHitch(gap);perfGrace=Math.m
 function saveClock(){if(state==='explore'||state==='town'||state==='chest'){const o=peekSlot(SLOT);if(o&&!(o.time>S.time))save()}} // never over a newer save from another tab
 addEventListener('pagehide',saveClock);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveClock()});
 function init(){loadRec();loadLast();if(S.refundNote){toast('Rings, necklaces and shoulders are gone: sold for '+fmt(S.refundNote)+'g','#ffd84a');delete S.refundNote;save()}titleUI();requestAnimationFrame(frame)}
-window.DBG={CAT:()=>CAT,PANTS:()=>PANTS,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal,SKILLS,useCape,capeKey,capeWait,hurtPlayer,SLOT:()=>SLOT,REC:()=>REC,killMon};
+window.DBG={CAT:()=>CAT,PANTS:()=>PANTS,TP:()=>TP,CFG:()=>CFG,deepUI,settingsUI,music:(k='dungeon')=>MUS[k].el,MUS,toTown,monSprite,illus,heroIll,BIO,BOSS,SH,S:()=>S,CH:()=>CH,setS:o=>Object.assign(S,o),pst,makeItem,dmgCalc,packOf,genFloor,RAR,start:f=>{clearUI();newRun(f);state='explore'},R:()=>R,mouse,playerAttack,hitMon,reveal,SKILLS,useCape,capeKey,capeWait,hurtPlayer,SLOT:()=>SLOT,REC:()=>REC,killMon,save,packRun,enterFloor,BOSS_AB,isBossF,bossOf,state:()=>state,cape:v=>v==null?capeCD:capeCD=v};
 init();
 })();
 </script>
